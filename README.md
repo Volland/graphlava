@@ -33,7 +33,7 @@ The workload it is tuned for: many small write transactions, frequent value over
 
 ## Features (designed)
 
-- **One file, one owner process** on redb, with `sync`, `ordered` or `relaxed` commits per transaction.
+- **One file, one owner process** on redb 4.6, with `sync`, `ordered` or `relaxed` commits per transaction.
 - **SPARQL 1.2 and Datalog in v0**, a Cypher/GQL subset in v1, all compiled to one extended-Datalog IR.
 - **Rules inside the engine**: on-demand Datalog with magic sets in v0, materialized rules maintained incrementally in v1.
 - **Mutable current state**: update a fact in place and keep its ID; delete cascades through its annotations.
@@ -62,7 +62,7 @@ The site's source is in [site/](site/).
 | [docs/adr/](docs/adr/) | architecture decision records 0002–0042 |
 | [openspec/config.yaml](openspec/config.yaml) | project context and per-artifact rules every OpenSpec proposal, spec, design and task list must follow |
 | [openspec/specs/](openspec/specs/) | the capability specs of finished work, with scenarios and their Lean theorems |
-| [openspec/changes/](openspec/changes/) | changes in progress (hardening and freeze, the redb 4.x upgrade, the v1 bindings) and the [archive](openspec/changes/archive/) of finished ones |
+| [openspec/changes/](openspec/changes/) | changes in progress (hardening and freeze, the v1 bindings) and the [archive](openspec/changes/archive/) of finished ones |
 | [crates/graphlava/](crates/graphlava/) | the embeddable core crate: store, graphs, hyperedges, SPARQL 1.2, Datalog ([README](crates/graphlava/README.md)) |
 | [crates/graphlava-ffi/](crates/graphlava-ffi/) | C FFI, built as `libgraphlava_ffi` for desktop, iOS and Android |
 | [crates/graphlava-py/](crates/graphlava-py/) | Python binding (PyO3), published on PyPI as `graphlava` |
@@ -86,7 +86,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 (cd formal && lake build && ./scripts/lean-audit.sh)   # Lean 4 proofs
 ```
 
-Rust 1.90+ (edition 2024). Pushing a `v*` tag builds `libgraphlava_ffi` for every desktop and iOS target and attaches the archives to a GitHub release.
+Rust 1.90+ (edition 2024; redb 4.x needs it). Pushing a `v*` tag builds `libgraphlava_ffi` for every desktop and iOS target and attaches the archives to a GitHub release.
 
 ## Benchmarks
 
