@@ -2,7 +2,9 @@
 
 All notable changes to the graphlava crates. The project follows [Semantic Versioning](https://semver.org); until 1.0, minor versions may break the API, and until the [format freeze](tg.md/18-roadmap.md) any version may change the file format.
 
-## Unreleased
+## 0.1.0-alpha.2 (2026-11-30)
+
+Second pre-release of `graphlava`, `graphlava-ffi` and `graphlava-cli`. **Files written by 0.1.0-alpha.1 do not open**, and the file format is still not frozen.
 
 ### Engine: redb 4.6.0, Rust 1.90
 
@@ -11,6 +13,11 @@ All notable changes to the graphlava crates. The project follows [Semantic Versi
 - Repair after an unclean kill is faster at 100M statements (75-105 s instead of 105-221 s); with quick repair, open takes about 9 ms at any size.
 - **The minimum supported Rust version is now 1.90** (it was 1.87), for every crate including `graphlava-node`.
 - A file refused for an unknown format version or feature flag is still left unmodified: the check now runs on a read-only view before the writable open.
+
+### graphlava-ffi
+
+- Fixed a race in `graphlava_resume`: a read that waited for resume could have its fresh snapshot ended at once ("the snapshot of this handle was ended by graphlava_suspend").
+- `CREATE_HEDGE` and `DECLARE_HEDGE_TYPE` reject a role count near `u64::MAX` instead of overflowing the length check (found by the `ffi_calls` fuzz target).
 
 ## 0.1.0-alpha.1 (2026-11-24)
 
