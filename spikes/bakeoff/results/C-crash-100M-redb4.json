@@ -1,0 +1,199 @@
+{
+  "base": "data/crash/base-100M.redb",
+  "base_alloc": 26584764416,
+  "base_file_len": 26584764416,
+  "env": {
+    "build": "cargo --release, lto=fat, codegen-units=1, debug=1 (symbols only)",
+    "cache_state": "warm (OS page cache not dropped; `purge` needs root)",
+    "cores": "12",
+    "cpu": "Apple M2 Max",
+    "dataset": "gen-v1 (src/data.rs)",
+    "fs": "/dev/disk3s5 on /System/Volumes/Data (apfs, local, journaled, nobrowse, protect, root data)",
+    "graphlava_commit": "77aa63e (+ uncommitted working tree)",
+    "kernel": "27.2.0",
+    "os": "macOS 27.2.1 (26B131)",
+    "ram_bytes": "68719476736",
+    "rustc": "rustc 1.95.0 (59807616e 2026-04-14)",
+    "seed": 42,
+    "timestamp": "2026-11-30T17:52:48Z"
+  },
+  "experiment": "C crash repair",
+  "meta": {
+    "loaded_stmts": 100000000,
+    "n": 100000000,
+    "next_stmt": 100000000,
+    "nodes": 12500000,
+    "ords": [
+      "spo",
+      "pos",
+      "osp"
+    ],
+    "seed": 42
+  },
+  "trials": [
+    {
+      "child": {
+        "child_open_s": 27.560369834,
+        "small": {
+          "count": 50,
+          "max_us": 434110.463,
+          "mean_us": 12549.37088,
+          "p50_us": 4161.535,
+          "p999_us": 434110.463,
+          "p99_us": 434110.463
+        }
+      },
+      "mode": "clean",
+      "open_after": {
+        "first_query_found": true,
+        "first_query_s": 0.00060625,
+        "max_rss_bytes": 8060928,
+        "open_s": 0.004856834,
+        "repair_callback_calls": 0,
+        "ru_inblock": 0
+      },
+      "reopen_after_clean_close": {
+        "first_query_found": true,
+        "first_query_s": 0.000020583,
+        "max_rss_bytes": 8060928,
+        "open_s": 0.004722791,
+        "repair_callback_calls": 0,
+        "ru_inblock": 0
+      },
+      "rep": 0
+    },
+    {
+      "child": {
+        "child_open_s": 40.893129708,
+        "flush_txns": {
+          "count": 200,
+          "max_us": 1245708.287,
+          "mean_us": 18790.8096,
+          "p50_us": 11911.167,
+          "p999_us": 1245708.287,
+          "p99_us": 23035.903
+        },
+        "noflush_txns": {
+          "count": 200,
+          "max_us": 6971.391,
+          "mean_us": 3270.00704,
+          "p50_us": 3264.511,
+          "p999_us": 6971.391,
+          "p99_us": 6606.847
+        }
+      },
+      "mode": "after_flush",
+      "open_after": {
+        "first_query_found": true,
+        "first_query_s": 0.000018667,
+        "max_rss_bytes": 1455783936,
+        "open_s": 104.86949175,
+        "repair_callback_calls": 3,
+        "ru_inblock": 0
+      },
+      "reopen_after_clean_close": {
+        "first_query_found": true,
+        "first_query_s": 0.000018042,
+        "max_rss_bytes": 8060928,
+        "open_s": 0.004587125,
+        "repair_callback_calls": 0,
+        "ru_inblock": 0
+      },
+      "rep": 0
+    },
+    {
+      "child": {
+        "child_open_s": 41.367483083,
+        "flush_txns": {
+          "count": 200,
+          "max_us": 53968.895,
+          "mean_us": 23999.774720000005,
+          "p50_us": 22118.399,
+          "p999_us": 53968.895,
+          "p99_us": 41058.303
+        },
+        "noflush_txns": {
+          "count": 200,
+          "max_us": 5586.943,
+          "mean_us": 2564.285439999999,
+          "p50_us": 2492.415,
+          "p999_us": 5586.943,
+          "p99_us": 5115.903
+        }
+      },
+      "mode": "qr_after_noflush",
+      "open_after": {
+        "first_query_found": true,
+        "first_query_s": 0.000561083,
+        "max_rss_bytes": 8028160,
+        "open_s": 0.00945975,
+        "repair_callback_calls": 0,
+        "ru_inblock": 0
+      },
+      "reopen_after_clean_close": {
+        "first_query_found": true,
+        "first_query_s": 0.00001625,
+        "max_rss_bytes": 8044544,
+        "open_s": 0.004558042,
+        "repair_callback_calls": 0,
+        "ru_inblock": 0
+      },
+      "rep": 0
+    },
+    {
+      "child": {
+        "child_open_s": 42.705073416,
+        "uncommitted_stmts": 100000
+      },
+      "mode": "uncommitted_big",
+      "open_after": {
+        "first_query_found": true,
+        "first_query_s": 0.000018166,
+        "max_rss_bytes": 1449459712,
+        "open_s": 75.154688417,
+        "repair_callback_calls": 3,
+        "ru_inblock": 0
+      },
+      "reopen_after_clean_close": {
+        "first_query_found": true,
+        "first_query_s": 0.000020292,
+        "max_rss_bytes": 8028160,
+        "open_s": 0.005119541,
+        "repair_callback_calls": 0,
+        "ru_inblock": 0
+      },
+      "rep": 0
+    },
+    {
+      "child": {
+        "child_open_s": 38.376442166,
+        "noflush_txns": {
+          "count": 200,
+          "max_us": 9256.959,
+          "mean_us": 3206.1529600000003,
+          "p50_us": 3069.951,
+          "p999_us": 9256.959,
+          "p99_us": 8544.255
+        }
+      },
+      "mode": "after_noflush",
+      "open_after": {
+        "first_query_found": true,
+        "first_query_s": 0.000020541,
+        "max_rss_bytes": 1450917888,
+        "open_s": 95.329431167,
+        "repair_callback_calls": 3,
+        "ru_inblock": 0
+      },
+      "reopen_after_clean_close": {
+        "first_query_found": true,
+        "first_query_s": 0.000017416,
+        "max_rss_bytes": 8044544,
+        "open_s": 0.004563917,
+        "repair_callback_calls": 0,
+        "ru_inblock": 0
+      },
+      "rep": 0
+    }
+  ]
+}

@@ -54,10 +54,11 @@ impl Prefixes {
     fn compact(&self, iri: &str) -> Option<String> {
         let mut best: Option<(usize, String)> = None;
         for (p, ns) in &self.map {
-            if let Some(local) = iri.strip_prefix(ns.as_str()) {
-                if is_local_name(local) && best.as_ref().is_none_or(|(l, _)| ns.len() > *l) {
-                    best = Some((ns.len(), format!("{p}:{local}")));
-                }
+            if let Some(local) = iri.strip_prefix(ns.as_str())
+                && is_local_name(local)
+                && best.as_ref().is_none_or(|(l, _)| ns.len() > *l)
+            {
+                best = Some((ns.len(), format!("{p}:{local}")));
             }
         }
         best.map(|(_, s)| s)

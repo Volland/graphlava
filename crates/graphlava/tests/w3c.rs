@@ -971,10 +971,10 @@ fn dump(db: &Database) -> Result<Vec<Row>, String> {
         out.push(row);
     }
     for r in q("SELECT ?g ?s ?p ?o WHERE { GRAPH ?g { ?s ?p ?o } }")?.rows() {
-        if let Some(graphlava::Term::Iri(g)) = &r[0] {
-            if g.starts_with("https://graphlava.org/ns#") {
-                continue;
-            }
+        if let Some(graphlava::Term::Iri(g)) = &r[0]
+            && g.starts_with("https://graphlava.org/ns#")
+        {
+            continue;
         }
         out.push(r.iter().map(|x| x.as_ref().map(from_gl)).collect());
     }

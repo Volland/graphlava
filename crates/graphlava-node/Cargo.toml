@@ -2,8 +2,9 @@
 name = "graphlava-node"
 version.workspace = true
 edition.workspace = true
-# napi 3 needs Rust 1.88; the core crate stays at the workspace MSRV (1.87).
-rust-version = "1.88"
+# napi 3 needs Rust 1.88; the core crate needs the workspace MSRV (1.90), which
+# is therefore the binding's MSRV too.
+rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 description = "Node.js binding of graphlava (napi-rs, N-API 9)"

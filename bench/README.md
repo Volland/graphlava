@@ -2,7 +2,7 @@
 
 The macro tier of [ADR 0020](../docs/adr/0020-benchmark-regression-gates.md): wall-clock workloads with HDR histograms, at least 5 runs per configuration, median with a bootstrap 95% confidence interval, run nightly on one fixed machine. Workloads, metrics and pass lines are in [tg.md/17-benchmarks.md](../tg.md/17-benchmarks.md). The micro tier (criterion and `iai-callgrind`, per pull request) lives in `crates/graphlava/benches/`.
 
-`bench/` is its own Cargo workspace and is listed in the root `exclude`, so the root build, root CI and the 1.87 MSRV never compile it or its competitors.
+`bench/` is its own Cargo workspace and is listed in the root `exclude`, so the root build, root CI and the 1.90 MSRV never compile it or its competitors.
 
 ## Layout
 

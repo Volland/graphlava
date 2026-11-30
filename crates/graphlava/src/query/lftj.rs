@@ -88,10 +88,11 @@ pub fn try_join(ex: &Exec<'_>, parts: &[Node], input: &[Row]) -> Result<Option<V
     let free = |t: &TriplePat| -> Vec<Slot> {
         let mut v = Vec::new();
         for p in [&t.s, &t.p, &t.o] {
-            if let Pt::Var(x) = p {
-                if !bound.contains(x) && !v.contains(x) {
-                    v.push(*x);
-                }
+            if let Pt::Var(x) = p
+                && !bound.contains(x)
+                && !v.contains(x)
+            {
+                v.push(*x);
             }
         }
         v

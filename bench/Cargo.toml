@@ -7,7 +7,7 @@ description = "Macro benchmark harness of graphlava (tg.md/17-benchmarks.md, ADR
 license = "MIT OR Apache-2.0"
 
 # Own workspace: excluded from the root workspace (root Cargo.toml `exclude`),
-# so root CI and the 1.87 MSRV never build the harness or its competitors.
+# so root CI and the 1.90 MSRV never build the harness or its competitors.
 [workspace]
 
 [[bin]]

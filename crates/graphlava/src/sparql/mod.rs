@@ -131,12 +131,12 @@ pub fn prepass(text: &str) -> String {
             }
             '<' => {
                 // an IRI if a '>' comes before whitespace
-                if let Some(end) = text[i..].find(|ch: char| ch == '>' || ch.is_whitespace()) {
-                    if text[i + end..].starts_with('>') {
-                        out.push_str(&text[i..i + end + 1]);
-                        i += end + 1;
-                        continue;
-                    }
+                if let Some(end) = text[i..].find(|ch: char| ch == '>' || ch.is_whitespace())
+                    && text[i + end..].starts_with('>')
+                {
+                    out.push_str(&text[i..i + end + 1]);
+                    i += end + 1;
+                    continue;
                 }
             }
             '#' => {
@@ -362,21 +362,20 @@ impl<'e, 'a> Translator<'e, 'a> {
         // `?r rdf:reifies <<( s p o )>>` binds ?r to the statement ID (rule
         // `ir-reifies-virtual`): one scan, no join.
         if let (NamedNodePattern::NamedNode(p), TermPattern::Triple(tt)) = (&t.predicate, &t.object)
+            && p.as_str() == RDF_REIFIES
         {
-            if p.as_str() == RDF_REIFIES {
-                let r = self.pt(&t.subject, graph, &mut extra)?;
-                let s = self.pt(&tt.subject, graph, &mut extra)?;
-                let pp = self.np(&tt.predicate)?;
-                let o = self.pt(&tt.object, graph, &mut extra)?;
-                extra.push(Node::Triple(TriplePat {
-                    s,
-                    p: pp,
-                    o,
-                    id: Some(r),
-                    graph: GraphSpec::Union,
-                }));
-                return Ok(extra);
-            }
+            let r = self.pt(&t.subject, graph, &mut extra)?;
+            let s = self.pt(&tt.subject, graph, &mut extra)?;
+            let pp = self.np(&tt.predicate)?;
+            let o = self.pt(&tt.object, graph, &mut extra)?;
+            extra.push(Node::Triple(TriplePat {
+                s,
+                p: pp,
+                o,
+                id: Some(r),
+                graph: GraphSpec::Union,
+            }));
+            return Ok(extra);
         }
         let s = self.pt(&t.subject, graph, &mut extra)?;
         let p = self.np(&t.predicate)?;
@@ -783,12 +782,13 @@ impl<'e, 'a> Translator<'e, 'a> {
         let mut program_text = None;
         let mut goals = Vec::new();
         for t in patterns {
-            if let TermPattern::Literal(l) = &t.subject {
-                if program_text.is_none() && l.datatype().as_str().ends_with("#string") {
-                    program_text = Some(l.value().to_string());
-                    // the program literal is followed by a dummy predicate/object pair
-                    continue;
-                }
+            if let TermPattern::Literal(l) = &t.subject
+                && program_text.is_none()
+                && l.datatype().as_str().ends_with("#string")
+            {
+                program_text = Some(l.value().to_string());
+                // the program literal is followed by a dummy predicate/object pair
+                continue;
             }
             goals.push(t);
         }

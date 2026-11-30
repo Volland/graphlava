@@ -120,13 +120,11 @@ impl KvRead for Overlay<'_> {
         };
         if let (Bound::Included(a) | Bound::Excluded(a), Bound::Included(b) | Bound::Excluded(b)) =
             (lo, hi)
-        {
-            if a > b
+            && (a > b
                 || (a == b
-                    && !(matches!(lo, Bound::Included(_)) && matches!(hi, Bound::Included(_))))
-            {
-                return Ok(out);
-            }
+                    && !(matches!(lo, Bound::Included(_)) && matches!(hi, Bound::Included(_)))))
+        {
+            return Ok(out);
         }
         let mut ov: Vec<(&Vec<u8>, &Option<Vec<u8>>)> =
             changes.range::<[u8], _>((lo, hi)).collect();

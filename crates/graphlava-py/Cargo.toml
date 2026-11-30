@@ -2,7 +2,7 @@
 name = "graphlava-py"
 version.workspace = true
 edition.workspace = true
-# PyO3 0.30 needs Rust 1.85; the workspace MSRV (1.87) is the binding's MSRV too.
+# PyO3 0.30 needs Rust 1.85; the workspace MSRV (1.90) is the binding's MSRV too.
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true

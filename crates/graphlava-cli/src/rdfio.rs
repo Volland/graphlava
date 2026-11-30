@@ -307,19 +307,19 @@ impl Importer<'_> {
 
     fn quad(&mut self, q: &OxQuad) -> CliResult<()> {
         self.rep.quads += 1;
-        if q.predicate.as_str() == RDF_REIFIES {
-            if let OxTerm::Triple(t) = &q.object {
-                // The reifier: make sure the statement exists.
-                if let NamedOrBlankNode::NamedNode(n) = &q.subject {
-                    self.alias(n.as_str(), t)?;
-                }
-                let s = self.term(&t.subject.clone().into())?;
-                let o = self.term(&t.object)?;
-                let p = TermRef::Term(Term::Iri(t.predicate.as_str().into()));
-                self.push(CoreOp::InsertUnasserted { s, p, o })?;
-                self.rep.reifiers += 1;
-                return Ok(());
+        if q.predicate.as_str() == RDF_REIFIES
+            && let OxTerm::Triple(t) = &q.object
+        {
+            // The reifier: make sure the statement exists.
+            if let NamedOrBlankNode::NamedNode(n) = &q.subject {
+                self.alias(n.as_str(), t)?;
             }
+            let s = self.term(&t.subject.clone().into())?;
+            let o = self.term(&t.object)?;
+            let p = TermRef::Term(Term::Iri(t.predicate.as_str().into()));
+            self.push(CoreOp::InsertUnasserted { s, p, o })?;
+            self.rep.reifiers += 1;
+            return Ok(());
         }
         let subject: OxTerm = q.subject.clone().into();
         let subject_is_stmt = self.reifiers.contains_key(&reifier_key(&q.subject))
@@ -400,12 +400,12 @@ pub fn import(
         }
     }
     for q in &parsed {
-        if q.predicate.as_str() == RDF_REIFIES {
-            if let OxTerm::Triple(t) = &q.object {
-                reifiers
-                    .entry(reifier_key(&q.subject))
-                    .or_insert_with(|| (**t).clone());
-            }
+        if q.predicate.as_str() == RDF_REIFIES
+            && let OxTerm::Triple(t) = &q.object
+        {
+            reifiers
+                .entry(reifier_key(&q.subject))
+                .or_insert_with(|| (**t).clone());
         }
         walk(&q.subject.clone().into(), &mut labels);
         walk(&q.object, &mut labels);

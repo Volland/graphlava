@@ -338,20 +338,20 @@ impl<'a> Exec<'a> {
         if let Term::Triple(_) = t {
             return Ok(self.transient_id(t));
         }
-        if let Term::Iri(i) = t {
-            if let Some(id) = self.special_iri(i)? {
-                return Ok(id);
-            }
+        if let Term::Iri(i) = t
+            && let Some(id) = self.special_iri(i)?
+        {
+            return Ok(id);
         }
-        if let Term::Literal(l) = t {
-            if let literal::Canon::Inline(id) = literal::canonicalize(l) {
-                return Ok(id);
-            }
+        if let Term::Literal(l) = t
+            && let literal::Canon::Inline(id) = literal::canonicalize(l)
+        {
+            return Ok(id);
         }
-        if !matches!(t, Term::Blank(_)) {
-            if let Some(id) = self.dict.lookup(self.kv, t)? {
-                return Ok(id);
-            }
+        if !matches!(t, Term::Blank(_))
+            && let Some(id) = self.dict.lookup(self.kv, t)?
+        {
+            return Ok(id);
         }
         Ok(self.transient_id(t))
     }
@@ -405,10 +405,10 @@ impl<'a> Exec<'a> {
                 return Ok(Some(id));
             }
         }
-        if let Some(iri_id) = self.dict.lookup(self.kv, &Term::Iri(iri.into()))? {
-            if let Some(s) = store::alias_target(self.kv, iri_id)? {
-                return Ok(Some(s));
-            }
+        if let Some(iri_id) = self.dict.lookup(self.kv, &Term::Iri(iri.into()))?
+            && let Some(s) = store::alias_target(self.kv, iri_id)?
+        {
+            return Ok(Some(s));
         }
         Ok(None)
     }
@@ -530,13 +530,13 @@ impl<'a> Exec<'a> {
         } else {
             store::find(self.kv, s, p, o)?
         };
-        if self.standard {
-            if let Some(in_id) = graph::sys_id(self.kv, crate::tables::mk::SYS_IN)? {
-                all.retain(|m| {
-                    !(m.p == in_id
-                        && matches!(m.s.kind(), Kind::Statement | Kind::Hyperedge | Kind::Graph))
-                });
-            }
+        if self.standard
+            && let Some(in_id) = graph::sys_id(self.kv, crate::tables::mk::SYS_IN)?
+        {
+            all.retain(|m| {
+                !(m.p == in_id
+                    && matches!(m.s.kind(), Kind::Statement | Kind::Hyperedge | Kind::Graph))
+            });
         }
         let virt = if o_reifier {
             Vec::new()
@@ -1207,10 +1207,10 @@ impl<'a> Exec<'a> {
                 return Ok(None);
             }
         }
-        if let Some(gv) = gvar {
-            if !put(&Pt::Var(gv), g, &mut nr)? {
-                return Ok(None);
-            }
+        if let Some(gv) = gvar
+            && !put(&Pt::Var(gv), g, &mut nr)?
+        {
+            return Ok(None);
         }
         Ok(Some(nr))
     }

@@ -86,7 +86,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 (cd formal && lake build && ./scripts/lean-audit.sh)   # Lean 4 proofs
 ```
 
-Rust 1.87+ (edition 2024). Pushing a `v*` tag builds `libgraphlava_ffi` for every desktop and iOS target and attaches the archives to a GitHub release.
+Rust 1.90+ (edition 2024). Pushing a `v*` tag builds `libgraphlava_ffi` for every desktop and iOS target and attaches the archives to a GitHub release.
 
 ## Benchmarks
 

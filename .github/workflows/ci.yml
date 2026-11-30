@@ -52,16 +52,15 @@ jobs:
       - run: GRAPHLAVA_REQUIRE_CBINDGEN=1 cargo test -p graphlava-ffi --locked --test header
 
   msrv:
-    name: MSRV (1.87)
+    name: MSRV (1.90)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: "1.87"
+          toolchain: "1.90"
       - uses: Swatinem/rust-cache@v2
-      # graphlava-node needs Rust 1.88 (napi 3); its own MSRV is checked in node.yml.
-      - run: cargo check --workspace --exclude graphlava-node --locked
+      - run: cargo check --workspace --locked
 
   ios:
     name: iOS build

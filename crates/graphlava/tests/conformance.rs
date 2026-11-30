@@ -291,7 +291,7 @@ impl Run {
         self.db.take().expect("open").close().expect("close");
         self.db = Some(Database::open(&self.path, OpenOptions::default()).expect("reopen"));
     }
-    fn term(&self, t: &Value) -> Term {
+    fn term(t: &Value) -> Term {
         if let Some(i) = t.get("iri") {
             return Term::iri(i.as_str().unwrap());
         }
@@ -310,14 +310,14 @@ impl Run {
             return Term::lit(Literal::typed(lex, dt));
         }
         if let Some(a) = t.get("triple") {
-            return Term::triple(self.term(&a[0]), self.term(&a[1]), self.term(&a[2]));
+            return Term::triple(Self::term(&a[0]), Self::term(&a[1]), Self::term(&a[2]));
         }
         panic!("cannot build a term from {t}");
     }
     fn tref(&self, t: &Value) -> TermRef {
         match t.get("ref") {
             Some(r) => TermRef::Id(self.names[r.as_str().unwrap()]),
-            None => TermRef::Term(self.term(t)),
+            None => TermRef::Term(Self::term(t)),
         }
     }
     fn id(&self, op: &Value) -> Id {
@@ -537,15 +537,15 @@ fn canon_json(t: &Term) -> Value {
     }
 }
 
-fn norm_json(run: &Run, t: &Value) -> Value {
+fn norm_json(t: &Value) -> Value {
     if t.is_null() {
         return Value::Null;
     }
-    let mut t = canon_json(&run.term(t));
-    if let Some(o) = t.as_object_mut() {
-        if o.get("datatype").and_then(Value::as_str) == Some(LANG_STRING) {
-            o.remove("datatype");
-        }
+    let mut t = canon_json(&Run::term(t));
+    if let Some(o) = t.as_object_mut()
+        && o.get("datatype").and_then(Value::as_str) == Some(LANG_STRING)
+    {
+        o.remove("datatype");
     }
     t
 }
@@ -579,7 +579,7 @@ fn exec_roundtrip(c: &Value, at: &str) {
     let o = ms[0].o;
     let got = canon_json(&r.decode(o).unwrap());
     let want = c.get("expect").and_then(|e| e.get("term")).unwrap_or(value);
-    assert_eq!(got, norm_json(&run, want), "{at}: decoded term");
+    assert_eq!(got, norm_json(want), "{at}: decoded term");
     if let Some(inline) = c.get("inline").and_then(Value::as_bool) {
         assert_eq!(o.is_inline(), inline, "{at}: inline flag of {o:?}");
     }
@@ -641,13 +641,7 @@ fn exec_query(c: &Value, at: &str) {
         .as_array()
         .unwrap()
         .iter()
-        .map(|r| {
-            r.as_array()
-                .unwrap()
-                .iter()
-                .map(|t| norm_json(&run, t))
-                .collect()
-        })
+        .map(|r| r.as_array().unwrap().iter().map(norm_json).collect())
         .collect();
     if e.get("ordered").and_then(Value::as_bool) == Some(true) {
         assert_eq!(got, want, "{at}: rows");

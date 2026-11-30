@@ -2,7 +2,7 @@
 
 ## Context
 
-ADR 0002 picked redb; the bake-off confirmed it at 2.6.4 and measured 4.6.0 beside it. [[22-implementation-decisions#redb 2.6.4 with file format v3]] pinned 2.6.4 only because of the MSRV.
+ADR 0002 picked redb; the bake-off confirmed it at 2.6.4 and measured 4.6.0 beside it. [[22-implementation-decisions#redb 4.6.0]] pinned 2.6.4 only because of the MSRV.
 
 ## Decisions
 

@@ -674,12 +674,37 @@ pub struct Database {
     flusher: Option<JoinHandle<()>>,
 }
 
+/// Checks the format version and feature flags in `meta` (rule
+/// `tx-recovery-format`). Returns whether the file carries a format at all.
+fn check_format(r: &dyn KvRead) -> Result<bool> {
+    let Some(v) = tb::meta_u64(r, mk::FORMAT)? else {
+        return Ok(false);
+    };
+    if v != tb::FORMAT_VERSION {
+        return Err(Error::FormatMismatch(format!(
+            "format version {v}, this build reads {}",
+            tb::FORMAT_VERSION
+        )));
+    }
+    let f = tb::meta_u64(r, mk::FEATURES)?.unwrap_or(0);
+    if f & !feature::KNOWN != 0 {
+        return Err(Error::FormatMismatch(format!(
+            "unknown feature flags {:#x}",
+            f & !feature::KNOWN
+        )));
+    }
+    Ok(true)
+}
+
 impl Database {
     /// Opens or creates a database file. Takes the OS lock on the file for the
     /// life of the handle; a second open anywhere fails with [`Error::Locked`]
     /// (rule `api-single-owner`). The format version and feature flags are
     /// checked before any other read (rule `tx-recovery-format`).
     pub fn open(path: impl AsRef<Path>, opts: OpenOptions) -> Result<Database> {
+        // The format is judged on a read-only view first, so a refused file is
+        // left byte for byte as it was (redb rewrites headers on a writable open).
+        RedbStorage::preflight(path.as_ref(), |r| check_format(r).map(|_| ()))?;
         let storage = RedbStorage::open(
             path.as_ref(),
             &EngineOptions {
@@ -689,27 +714,12 @@ impl Database {
             },
         )?;
         let r = storage.begin_read()?;
-        let dict_cfg = match tb::meta_u64(&r, mk::FORMAT)? {
-            Some(v) => {
-                if v != tb::FORMAT_VERSION {
-                    return Err(Error::FormatMismatch(format!(
-                        "format version {v}, this build reads {}",
-                        tb::FORMAT_VERSION
-                    )));
-                }
-                let f = tb::meta_u64(&r, mk::FEATURES)?.unwrap_or(0);
-                if f & !feature::KNOWN != 0 {
-                    return Err(Error::FormatMismatch(format!(
-                        "unknown feature flags {:#x}",
-                        f & !feature::KNOWN
-                    )));
-                }
-                DictConfig {
-                    owned_threshold: tb::meta_u64(&r, mk::OWNED_THRESHOLD)?.unwrap_or(256) as usize,
-                    ns_cap: tb::meta_u64(&r, mk::NS_CAP)?.unwrap_or(65_536) as u32,
-                }
-            }
-            None => {
+        let dict_cfg = match check_format(&r)? {
+            true => DictConfig {
+                owned_threshold: tb::meta_u64(&r, mk::OWNED_THRESHOLD)?.unwrap_or(256) as usize,
+                ns_cap: tb::meta_u64(&r, mk::NS_CAP)?.unwrap_or(65_536) as u32,
+            },
+            false => {
                 if !r
                     .scan(&tb::STMT, Bound::Unbounded, Bound::Unbounded, false, 1)?
                     .is_empty()

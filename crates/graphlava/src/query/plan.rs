@@ -174,10 +174,10 @@ fn estimate(
     };
     match part {
         Node::Triple(t) => {
-            if let Some(Pt::Var(r)) = &t.id {
-                if bound.contains(r) {
-                    return 1.0;
-                }
+            if let Some(Pt::Var(r)) = &t.id
+                && bound.contains(r)
+            {
+                return 1.0;
             }
             let (s, p, o) = (is_bound(&t.s), is_bound(&t.p), is_bound(&t.o));
             let pc = match t.p {

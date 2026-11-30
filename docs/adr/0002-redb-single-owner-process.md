@@ -52,3 +52,5 @@ App extensions and CLI-plus-app setups need an IPC layer. redb has no native pag
 Resolves handover open question 2. The bake-off in `docs/17-benchmarks.md` still validates redb against the real key layout. Note: user wrote "reddb"; interpreted as redb (cberner/redb).
 
 Confirmed by the engine bake-off (2026-11-24, `spikes/bakeoff/RESULTS.md`): no engine is 2x better on file size or mix p99; redb 2.6.4 is kept. Consequences recorded in `tg.md/22-implementation-decisions.md`, section "Engine bake-off outcome".
+
+Amended by `v0-redb4` (2026-11-30): the engine is redb 4.6.0, not 2.6.4, with one owner process unchanged. redb 4.x needs Rust 1.90 (the project MSRV). The 4.x multi-process modes are not used. See `tg.md/22-implementation-decisions.md`, sections "redb 4.6.0" and "redb 4.6.0 measurements".

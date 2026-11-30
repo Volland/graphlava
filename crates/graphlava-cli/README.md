@@ -17,7 +17,7 @@ SPARQL&nbsp;1.2 and Datalog from the shell, RDF&nbsp;1.2 in and out, an interact
 
 <p align="center">
 <a href="https://github.com/Volland/graphlava/actions/workflows/ci.yml"><img src="https://github.com/Volland/graphlava/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-<img src="https://img.shields.io/badge/rust-1.87%2B-orange" alt="Rust 1.87+">
+<img src="https://img.shields.io/badge/rust-1.90%2B-orange" alt="Rust 1.90+">
 <img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue" alt="MIT OR Apache-2.0">
 </p>
 
@@ -31,7 +31,7 @@ This is a pre-release, and `cargo install` skips pre-releases unless you name th
 cargo install graphlava-cli --version 0.1.0-alpha.1
 ```
 
-That installs one binary, `graphlava`. Rust 1.87 or newer.
+That installs one binary, `graphlava`. Rust 1.90 or newer.
 
 ```console
 $ graphlava --version

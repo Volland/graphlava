@@ -263,12 +263,11 @@ impl Node {
     /// (including `EXISTS` patterns) with `to`.
     pub fn rebind_graph(&mut self, from: Slot, to: Pt) {
         let spec = |g: &mut GraphSpec| {
-            if let GraphSpec::Graph { g: Pt::Var(v), .. } = g {
-                if *v == from {
-                    if let GraphSpec::Graph { g, .. } = g {
-                        *g = to;
-                    }
-                }
+            if let GraphSpec::Graph { g: Pt::Var(v), .. } = g
+                && *v == from
+                && let GraphSpec::Graph { g, .. } = g
+            {
+                *g = to;
             }
         };
         match self {
