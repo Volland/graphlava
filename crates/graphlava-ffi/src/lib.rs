@@ -1066,8 +1066,17 @@ pub unsafe extern "C" fn graphlava_suspend(db: *mut graphlava_db) -> graphlava_s
 pub unsafe extern "C" fn graphlava_resume(db: *mut graphlava_db) -> graphlava_status {
     guard(|| {
         let h = get_db(db, "db")?;
-        h.db.resume()?;
-        h.suspending.store(false, Ordering::SeqCst);
+        // Clear the flag before the core opens its gate: the reads that
+        // waited for resume register their fresh snapshots the moment the
+        // gate opens, and while the flag is set `register` ends a snapshot at
+        // once. Nothing can register in between: reads block at the gate for
+        // as long as the database is suspended. A failed resume (another owner
+        // took the file) leaves it suspended, so the flag goes back.
+        let was = h.suspending.swap(false, Ordering::SeqCst);
+        if let Err(e) = h.db.resume() {
+            h.suspending.store(was, Ordering::SeqCst);
+            return Err(e.into());
+        }
         Ok(())
     })
 }

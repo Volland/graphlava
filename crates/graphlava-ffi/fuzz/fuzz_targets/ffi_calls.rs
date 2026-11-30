@@ -74,12 +74,19 @@ impl State {
     }
     /// Calls that wait while suspended would hang this single-threaded
     /// harness, so resume first (waiting is the documented behaviour).
-    fn awake(&mut self, i: usize) {
+    /// Returns false when the database stays suspended: resume fails with
+    /// LOCKED when another handle took the released file, and a call on it
+    /// would then wait forever, so the caller skips it.
+    fn awake(&mut self, i: usize) -> bool {
         if self.dbs[i].1 {
             // SAFETY: a handle or stale token; never dereferenced by the library.
-            check(unsafe { graphlava_resume(self.dbs[i].0) });
-            self.dbs[i].1 = false;
+            let st = unsafe { graphlava_resume(self.dbs[i].0) };
+            check(st);
+            if st == GRAPHLAVA_OK {
+                self.dbs[i].1 = false;
+            }
         }
+        !self.dbs[i].1
     }
 }
 
@@ -134,13 +141,17 @@ fuzz_target!(|data: &[u8]| {
                 }
                 3 => {
                     if let Some(i) = s.db(&mut b) {
-                        s.awake(i);
+                        if !s.awake(i) {
+                            continue;
+                        }
                         check(graphlava_flush(s.dbs[i].0));
                     }
                 }
                 4 => {
                     if let Some(i) = s.db(&mut b) {
-                        s.awake(i);
+                        if !s.awake(i) {
+                            continue;
+                        }
                         let mut r = ptr::null_mut();
                         let out = if b.u8().unwrap_or(1) == 0 { ptr::null_mut() } else { &mut r };
                         check(graphlava_read_begin(s.dbs[i].0, out));
@@ -178,7 +189,9 @@ fuzz_target!(|data: &[u8]| {
                 }
                 7 => {
                     if let Some(i) = s.db(&mut b) {
-                        s.awake(i);
+                        if !s.awake(i) {
+                            continue;
+                        }
                         let mut w = ptr::null_mut();
                         check(graphlava_write_begin(s.dbs[i].0, u32::from(b.u8().unwrap_or(0) % 4), &mut w));
                         if !w.is_null() {
@@ -233,7 +246,9 @@ fuzz_target!(|data: &[u8]| {
                 }
                 14 => {
                     if let (Some(i), Some(r)) = (s.db(&mut b), b.pick(&s.reqs.clone())) {
-                        s.awake(i);
+                        if !s.awake(i) {
+                            continue;
+                        }
                         let mut res = ptr::null_mut();
                         check(graphlava_submit(s.dbs[i].0, r, u32::from(b.u8().unwrap_or(0) % 4), &mut res));
                         if !res.is_null() {
@@ -256,7 +271,9 @@ fuzz_target!(|data: &[u8]| {
                 }
                 17 => {
                     if let (Some(i), Some(p)) = (s.db(&mut b), b.pick(&s.preps.clone())) {
-                        s.awake(i);
+                        if !s.awake(i) {
+                            continue;
+                        }
                         let mut r = ptr::null_mut();
                         check(graphlava_query(s.dbs[i].0, p, &mut r));
                         if !r.is_null() {
@@ -317,7 +334,9 @@ fuzz_target!(|data: &[u8]| {
                 }
                 _ => {
                     if let (Some(i), Some(r)) = (s.db(&mut b), b.pick(&s.reqs.clone())) {
-                        s.awake(i);
+                        if !s.awake(i) {
+                            continue;
+                        }
                         check(graphlava_journal_append(journal.as_ptr(), r, ptr::null_mut()));
                         let mut rep = graphlava_journal_report::default();
                         check(graphlava_journal_apply(s.dbs[i].0, journal.as_ptr(), c"fz".as_ptr(), &mut rep));

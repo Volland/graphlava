@@ -39,6 +39,8 @@ jobs:
       - working-directory: crates/graphlava-ffi
         run: |
           cargo fuzz run journal_frames -- -max_total_time=60
+          # Inputs that once hung or crashed the target, replayed first.
+          cargo fuzz run ffi_calls fuzz/regressions/ffi_calls/* -- -runs=0 -timeout=30
           cargo fuzz run ffi_calls -- -max_total_time=240 -timeout=30
 
   ffi-fuzz-nightly:
@@ -54,6 +56,7 @@ jobs:
       # Scenario "Random call sequences": 1 hour, no crash, leak or UB report.
       - working-directory: crates/graphlava-ffi
         run: |
+          cargo fuzz run ffi_calls fuzz/regressions/ffi_calls/* -- -runs=0 -timeout=30
           cargo fuzz run ffi_calls -- -max_total_time=3600 -timeout=30
           cargo fuzz run journal_frames -- -max_total_time=600
       - if: failure()

@@ -256,8 +256,13 @@ pub fn to_core(code: u32, a: &[Arg]) -> Result<CoreOp, Error> {
             if a.len() < 2 {
                 return Err(bad("DECLARE_HEDGE_TYPE takes ty, nroles, ..."));
             }
-            let n = uint(a.get(1), "nroles")? as usize;
-            if a.len() < 2 + 2 * n {
+            // A huge `nroles` must not overflow the length arithmetic.
+            let n = usize::try_from(uint(a.get(1), "nroles")?).unwrap_or(usize::MAX);
+            let fits = n
+                .checked_mul(2)
+                .and_then(|l| l.checked_add(2))
+                .is_some_and(|need| a.len() >= need);
+            if !fits {
                 return Err(bad("DECLARE_HEDGE_TYPE: fewer role arguments than nroles"));
             }
             let mut roles = Vec::with_capacity(n);
@@ -286,13 +291,15 @@ pub fn to_core(code: u32, a: &[Arg]) -> Result<CoreOp, Error> {
             if a.len() < 3 {
                 return Err(bad("CREATE_HEDGE takes ty, graph, nroles, ..."));
             }
-            let n = uint(a.get(2), "nroles")? as usize;
+            // A huge `nroles` must not overflow the length arithmetic.
+            let n = usize::try_from(uint(a.get(2), "nroles")?).unwrap_or(usize::MAX);
             let rest = a.len() - 3;
-            if rest < 2 * n || !(rest - 2 * n).is_multiple_of(2) {
+            let role_args = n.checked_mul(2).filter(|&l| l <= rest);
+            let Some(role_args) = role_args.filter(|&l| (rest - l).is_multiple_of(2)) else {
                 return Err(bad(
                     "CREATE_HEDGE: role and attribute arguments come in pairs",
                 ));
-            }
+            };
             let pairs = |xs: &[Arg]| -> Result<Vec<(TermRef, TermRef)>, Error> {
                 xs.as_chunks::<2>()
                     .0
@@ -303,8 +310,8 @@ pub fn to_core(code: u32, a: &[Arg]) -> Result<CoreOp, Error> {
             CoreOp::CreateHedge {
                 ty: term(&a[0], "ty")?,
                 graph: opt_term(a.get(1), "graph")?,
-                roles: pairs(&a[3..3 + 2 * n])?,
-                attrs: pairs(&a[3 + 2 * n..])?,
+                roles: pairs(&a[3..3 + role_args])?,
+                attrs: pairs(&a[3 + role_args..])?,
             }
         }
         OP_UPDATE_ROLE | OP_ROLE_ID => {
@@ -559,5 +566,25 @@ mod tests {
             .is_err()
         );
         assert!(sample().to_body().is_ok());
+    }
+
+    /// A role count near `u64::MAX` is rejected, not an overflow panic (a
+    /// fuzz finding).
+    #[test]
+    fn huge_role_counts_are_rejected() {
+        for n in [u64::MAX, u64::MAX / 2, u64::MAX / 2 + 1, 1 << 63, 1 << 32] {
+            assert!(
+                to_core(
+                    OP_CREATE_HEDGE,
+                    &[Arg::Iri("t".into()), Arg::None, Arg::Uint(n)]
+                )
+                .is_err(),
+                "CREATE_HEDGE nroles {n}"
+            );
+            assert!(
+                to_core(OP_DECLARE_HEDGE_TYPE, &[Arg::Iri("t".into()), Arg::Uint(n)]).is_err(),
+                "DECLARE_HEDGE_TYPE nroles {n}"
+            );
+        }
     }
 }
