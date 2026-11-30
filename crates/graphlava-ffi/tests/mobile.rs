@@ -195,6 +195,56 @@ fn calls_while_suspended_wait_for_resume() {
     close(db);
 }
 
+// A read that waited for resume must get a live snapshot: resume opens the
+// gate for the waiting reads, and a snapshot they register at that moment must
+// not be ended as if it predated the suspension.
+// @tg: verifies:: [[openspec:mobile-bindings#iOS suspend and resume#Calls while suspended wait for resume]] {level: e2e}
+#[test]
+fn reads_woken_by_resume_keep_their_snapshot() {
+    let path = temp("wake.glv");
+    let db = open(&path, GRAPHLAVA_OPEN_APP_GROUP);
+    update(db, &format!("{P}INSERT DATA {{ :a :p :b }}"));
+    let tok = db as usize;
+    // Busy threads make the resuming thread lose the CPU right after it opens
+    // the gate, which is when the race shows.
+    let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let busy: Vec<_> = (0..16)
+        .map(|_| {
+            let stop = stop.clone();
+            std::thread::spawn(move || {
+                while !stop.load(Ordering::Relaxed) {
+                    std::hint::spin_loop();
+                }
+            })
+        })
+        .collect();
+    for round in 0..120 {
+        // SAFETY: valid handle.
+        ok(unsafe { graphlava_suspend(db) });
+        let readers: Vec<_> = (0..8)
+            .map(|_| {
+                std::thread::spawn(move || {
+                    rows_of(
+                        tok as *mut graphlava_db,
+                        &format!("{P}SELECT * {{ :a :p ?o }}"),
+                    )
+                })
+            })
+            .collect();
+        std::thread::sleep(Duration::from_millis(3));
+        // SAFETY: valid handle.
+        ok(unsafe { graphlava_resume(db) });
+        for r in readers {
+            assert_eq!(r.join().unwrap(), 1, "round {round}: rows after resume");
+        }
+    }
+    stop.store(true, Ordering::Relaxed);
+    for b in busy {
+        b.join().unwrap();
+    }
+    close(db);
+}
+
 // @tg: verifies:: [[openspec:mobile-bindings#iOS suspend and resume#Private container keeps the lock]] {level: e2e}
 #[test]
 fn private_container_keeps_the_lock() {
