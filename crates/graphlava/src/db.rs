@@ -1971,7 +1971,7 @@ impl Admin<'_> {
         for t in [&tb::SPO, &tb::SPO_M, &tb::UNASSERTED, &tb::PROPS_EXT] {
             for e in RangeIter::new(&snap, t, Bound::Unbounded, Bound::Unbounded, false) {
                 let (k, _) = e?;
-                for c in k.chunks_exact(8).take(3) {
+                for c in k.as_chunks::<8>().0.iter().take(3) {
                     mark(Id::from_be(c));
                 }
             }
@@ -2015,7 +2015,7 @@ impl Admin<'_> {
             false,
         ) {
             let (k, _) = e?;
-            for c in k.chunks_exact(8).take(3) {
+            for c in k.as_chunks::<8>().0.iter().take(3) {
                 mark(Id::from_be(c));
             }
         }
