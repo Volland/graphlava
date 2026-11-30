@@ -56,7 +56,7 @@ context: |
 
   ## Platforms
   Linux, macOS, Windows, iOS, Android (16 KB page alignment, iOS suspend
-  lock rules). Rust edition 2024, MSRV 1.87, no `unsafe` without a SAFETY
+  lock rules). Rust edition 2024, MSRV 1.90, no `unsafe` without a SAFETY
   comment, `unsafe_op_in_unsafe_fn` denied, clippy -D warnings.
 
   ## Assurance strategy (tg.md/19-verification.md, ADR 0019)

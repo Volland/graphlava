@@ -7,13 +7,38 @@ specs: ["adr:0002", "adr:0004", "adr:0005", "adr:0006", "adr:0007", "adr:0008", 
 
 Choices made while implementing the `v0-store-core`, `v0-graphs-hyperedges`, `v0-query` and `v0-triple-terms` slices that the ADRs left open or that refine them. Each is small; any that changes the file format is frozen with it ([[18-roadmap#Format freeze]]).
 
-## redb 2.6.4 with file format v3
+## redb 4.6.0
 
-The engine is redb pinned at exactly 2.6.4, and new files use redb's file format v3. redb 4.x and 5.x need Rust 1.90 or newer, above the project MSRV of 1.87.
+The engine is redb pinned at exactly 4.6.0, moved from 2.6.4 before the format freeze. It needs Rust 1.90, the project MSRV ([[22-implementation-decisions#MSRV 1.90 for redb 4.x]]).
+
+The bake-off gains that justified it: relaxed mix p99 167 µs instead of 453 µs, 257 instead of 411 bytes per statement, and 280k instead of 175k reads/s at 16 readers.
 
 - amends:: [[adr:0002]]
 
-File format v3 is the only format redb 3.x and later write, so moving to a newer redb later needs no file migration. Raising the MSRV to use redb 5 is a separate decision.
+Three redb 4.x differences shape the adapter:
+- **Durability:** there is no `Durability::Eventual`. `Flush` is `Immediate` and `NoFlush` is `None`, as before; `set_durability` returns a `Result` that only a modified persistent savepoint or a multi-process concurrency mode can fail.
+- **File lock:** redb takes the lock through the storage backend and releases it in `close`. A wrapper backend that does not forward the lock methods gets `Unsupported` for each and silently loses the single-owner lock, so the fault-injecting backend and the shared backend of `copy_to` forward all of them.
+- **Open writes:** a read-write open rewrites header bytes every time, even after a clean close. A refused file must stay byte for byte as it was (transactions scenario "Unknown feature flag"), so `Database::open` first checks the format version and feature flags on a read-only view and refuses there; the check after the real open stays as the backstop.
+
+## redb 4.6.0 measurements
+
+The bake-off harness reran on redb 4.6.0 for `v0-redb4`: the 10M mix (run A) and crash repair (run C) at 10M and 100M. Quick repair, the durability mapping and the savepoint limit hold unchanged.
+
+Run A, 10M statements (median of 5 runs; 2.6.4 in brackets):
+- **Relaxed mix:** p50 10.6 µs (18.9), p99 166 µs (613), p99.9 245 µs (1,471). A second 4.6.0 run gave p99 170 µs.
+- **Sync mix:** p50 44.8 µs (44.4), p99 9.0 ms (8.0), p99.9 11.2 ms (10.1). `F_FULLFSYNC` dominates, so there is no gain; the first 4.6.0 run gave a p99 of 13.1 ms.
+- **Size:** 257 bytes per statement allocated (411), a 2.6 GB file for 10M statements (4.1 GB); bulk load 105k statements/s (78k).
+- **Readers:** at 16 readers 308k reads/s with relaxed writes (175k) and 364k with sync writes (223k).
+
+Run C, crash repair after `kill -9` (4.6.0; 2.6.4 in brackets):
+- **10M:** a big uncommitted transaction 2.1-2.8 s (3.4); after `None` commits 14.7-15.4 s (15.5); after `None` and `Immediate` commits 14.0-14.5 s (15.5).
+- **100M, 1 rep:** the base file is 26.6 GB (43 GB), loaded in 1,130 s (1,229 s). Repair takes 75 s (202 s) after a big uncommitted transaction, 95 s (105 s) after `None` commits and 105 s (221 s) after `None` and `Immediate` commits.
+- **Quick repair:** opens in 0.009 s at 10M and at 100M, with no full repair.
+- **Clean open:** 4-5 ms.
+
+Repair without quick repair is still proportional to file size, so the recommendation to keep quick repair on for mobile stands ([[22-implementation-decisions#Quick repair on mobile]]). Results are in `spikes/bakeoff/results/*-redb4*.json`; the driver is `spikes/bakeoff/run_redb4.sh`.
+
+Durability and savepoints on 4.6.0: a durable commit after non-durable ones makes them durable (3 of 3 `kill -9` trials), a lone `None` commit is lost on a process kill, and a savepoint after a write or after `open_table` is still invalid (`results/D-durability-redb4.json`, `results/C-savepoint-redb4.json`).
 
 ## Owned bytes and paged scans in the storage trait
 
@@ -167,13 +192,13 @@ At 32 diamonds a `u32` path count overflows while the lattice is exactly at the 
 The v0 table of [[18-roadmap#v0]] does not list partitioned graphs, and `v0-graphs-hyperedges` has no task for them. With only the global store, per-store uniqueness of [[adr:0024]] is global uniqueness.
 
 
-## MSRV 1.87 for SPARQL 1.2 parsing
+## MSRV 1.90 for redb 4.x
 
-The project MSRV is Rust 1.87. Every `spargebra` release with the `sparql-12` feature needs 1.87; the last release under 1.85 parses only the older RDF-star syntax.
+The project MSRV is Rust 1.90. It was 1.87 for SPARQL 1.2 parsing: every `spargebra` release with the `sparql-12` feature needs 1.87, and the last release under 1.85 parses only the older RDF-star syntax. redb 4.x needs 1.90, so `v0-redb4` raised it.
 
 - amends:: [[adr:0038]]
 
-The CI MSRV job checks 1.87. redb stays pinned at 2.6.4.
+The CI MSRV job checks 1.90, for the whole workspace including `graphlava-node`.
 
 ## Full-width rows in the executor
 

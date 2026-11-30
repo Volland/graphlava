@@ -56,10 +56,10 @@ fn depth(text: &str) -> i64 {
                 }
             }
             b'<' => {
-                if let Some(end) = text[i..].find(|c: char| c == '>' || c.is_whitespace()) {
-                    if text[i + end..].starts_with('>') {
-                        i += end;
-                    }
+                if let Some(end) = text[i..].find(|c: char| c == '>' || c.is_whitespace())
+                    && text[i + end..].starts_with('>')
+                {
+                    i += end;
                 }
             }
             b'#' => {

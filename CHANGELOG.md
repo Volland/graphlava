@@ -2,6 +2,16 @@
 
 All notable changes to the graphlava crates. The project follows [Semantic Versioning](https://semver.org); until 1.0, minor versions may break the API, and until the [format freeze](tg.md/18-roadmap.md) any version may change the file format.
 
+## Unreleased
+
+### Engine: redb 4.6.0, Rust 1.90
+
+- The storage engine moves from redb 2.6.4 to redb 4.6.0, before the format freeze. **Files written by 0.1.0-alpha.1 are not compatible and must be regenerated.**
+- On 10M statements the relaxed mix p99 drops from 613 µs to 166 µs, a file takes 257 bytes per statement instead of 411, and 16 readers do about 308k reads/s instead of 175k. Sync commits are unchanged (fsync-bound, p99 about 9 ms).
+- Repair after an unclean kill is faster at 100M statements (75-105 s instead of 105-221 s); with quick repair, open takes about 9 ms at any size.
+- **The minimum supported Rust version is now 1.90** (it was 1.87), for every crate including `graphlava-node`.
+- A file refused for an unknown format version or feature flag is still left unmodified: the check now runs on a read-only view before the writable open.
+
 ## 0.1.0-alpha.1 (2026-11-24)
 
 First public pre-release of `graphlava`, `graphlava-ffi` and `graphlava-cli`. **The file format is not frozen:** a later release may not open files written by this one. Do not keep data you cannot regenerate.

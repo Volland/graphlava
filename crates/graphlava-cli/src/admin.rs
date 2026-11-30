@@ -316,13 +316,12 @@ fn predicate_iri(s: &str) -> CliResult<String> {
         return Ok(i.to_string());
     }
     if let Some((p, local)) = s.split_once(':') {
-        if !local.starts_with("//") {
-            if let Some((_, ns)) = crate::render::DEFAULT_PREFIXES
+        if !local.starts_with("//")
+            && let Some((_, ns)) = crate::render::DEFAULT_PREFIXES
                 .iter()
                 .find(|(n, _)| *n == p)
-            {
-                return Ok(format!("{ns}{local}"));
-            }
+        {
+            return Ok(format!("{ns}{local}"));
         }
         return Ok(s.to_string());
     }

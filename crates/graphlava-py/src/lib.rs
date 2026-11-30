@@ -79,10 +79,10 @@ impl<T> Owned<T> {
 
 impl<T> Drop for Owned<T> {
     fn drop(&mut self) {
-        if self.pid != std::process::id() {
-            if let Some(v) = self.v.take() {
-                std::mem::forget(v);
-            }
+        if self.pid != std::process::id()
+            && let Some(v) = self.v.take()
+        {
+            std::mem::forget(v);
         }
     }
 }
@@ -1839,11 +1839,14 @@ impl PyDatabase {
             r
         })?;
         let owner_pid = shared.owner_pid();
-        if lang == Lang::Sparql && rows.vars == ["ask"] && rows.rows.len() == 1 && is_ask(text) {
-            if let Ok(Term::Literal(l)) = txn.decode_row_id(&rows, rows.rows[0][0]) {
-                py.detach(move || drop(txn));
-                return (l.lexical == "true").into_py_any(py);
-            }
+        if lang == Lang::Sparql
+            && rows.vars == ["ask"]
+            && rows.rows.len() == 1
+            && is_ask(text)
+            && let Ok(Term::Literal(l)) = txn.decode_row_id(&rows, rows.rows[0][0])
+        {
+            py.detach(move || drop(txn));
+            return (l.lexical == "true").into_py_any(py);
         }
         let vars = rows.vars.clone();
         let empty = rows.rows.is_empty();

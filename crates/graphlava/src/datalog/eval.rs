@@ -164,10 +164,10 @@ pub fn compile(ex: &Exec<'_>, prog: &ast::Program, allow_writes: bool) -> Result
         // variables in first-occurrence order ([[adr:0040]]).
         let mut vars = Vec::new();
         let mut note = |t: &TermAst| {
-            if let TermAst::Var(v) = t {
-                if !vars.contains(v) {
-                    vars.push(v.clone());
-                }
+            if let TermAst::Var(v) = t
+                && !vars.contains(v)
+            {
+                vars.push(v.clone());
             }
         };
         for item in &g.body {
@@ -489,15 +489,15 @@ fn atom_node(
         )),
         ("in" | "in_star", 2) => {
             // a constant graph is named by its IRI: use its graph ID
-            if let Pt::Const(c) = args[1] {
-                if c.kind() == Kind::Iri {
-                    args[1] = Pt::Const(match graph::graph_by_name_id(cx.ex.kv, c)? {
-                        Some(g) => g,
-                        None => cx
-                            .ex
-                            .encode(&Term::Iri(format!("urn:graphlava:no-graph:{c}")))?,
-                    });
-                }
+            if let Pt::Const(c) = args[1]
+                && c.kind() == Kind::Iri
+            {
+                args[1] = Pt::Const(match graph::graph_by_name_id(cx.ex.kv, c)? {
+                    Some(g) => g,
+                    None => cx
+                        .ex
+                        .encode(&Term::Iri(format!("urn:graphlava:no-graph:{c}")))?,
+                });
             }
             let in_id = graph::sys_id(cx.ex.kv, mk::SYS_IN)?
                 .ok_or_else(|| Error::Invalid("this file has no `meta:in` IRI".into()))?;

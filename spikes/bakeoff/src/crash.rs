@@ -2,12 +2,13 @@
 
 use crate::data::*;
 use crate::engine::*;
-use crate::redb_eng::v2::RedbEngine;
+use crate::redb_eng::v4::RedbEngine;
 use crate::work::*;
 use crate::Args;
 use rand::rngs::SmallRng;
 use rand::SeedableRng;
-use redb::{Builder, Database, Durability, ReadableTable, TableDefinition};
+use redb4 as redb;
+use redb::{Builder, Database, Durability, ReadableDatabase, ReadableTable, TableDefinition};
 use serde_json::{json, Value};
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
@@ -219,7 +220,7 @@ fn run(a: &Args, seed: u64) {
     let (len, alloc) = file_sizes(&[base.clone()]);
     let res = json!({"experiment": "C crash repair", "env": crate::env_info(seed), "base": base, "base_file_len": len,
         "base_alloc": alloc, "meta": load_meta(&base), "trials": out});
-    let path = a.s("out", "results/C-crash.json");
+    let path = a.s("out", "results/C-crash-redb4.json");
     std::fs::write(&path, serde_json::to_string_pretty(&res).unwrap()).unwrap();
     eprintln!("wrote {}", path);
 }
@@ -230,7 +231,7 @@ const KV: TableDefinition<&str, u64> = TableDefinition::new("kv");
 
 fn put(db: &Database, k: &str, d: Durability) {
     let mut w = db.begin_write().unwrap();
-    w.set_durability(d);
+    w.set_durability(d).unwrap();
     {
         let mut t = w.open_table(KV).unwrap();
         t.insert(k, 1).unwrap();
@@ -248,7 +249,6 @@ fn dur_child(a: &Args) {
             put(&db, "C_none", Durability::None);
         }
         "none_only" => put(&db, "A_none", Durability::None),
-        "eventual_only" => put(&db, "A_eventual", Durability::Eventual),
         "none_many_then_imm" => {
             for i in 0..100 {
                 put(&db, &format!("N{}", i), Durability::None);
@@ -270,7 +270,7 @@ fn dur_test(a: &Args, seed: u64) {
     let dir = PathBuf::from("data/dur");
     std::fs::create_dir_all(&dir).unwrap();
     let mut out = Vec::new();
-    for sc in ["none_imm_none", "none_only", "eventual_only", "none_many_then_imm"] {
+    for sc in ["none_imm_none", "none_only", "none_many_then_imm"] {
         for r in 0..a.u("reps", 3) {
             let db = dir.join(format!("{}.redb", sc));
             let _ = std::fs::remove_file(&db);
@@ -305,7 +305,7 @@ fn dur_test(a: &Args, seed: u64) {
         }
     }
     let res = json!({"experiment": "D durability mapping (process kill -9; not power loss)", "env": crate::env_info(seed), "trials": out});
-    std::fs::write("results/D-durability.json", serde_json::to_string_pretty(&res).unwrap()).unwrap();
+    std::fs::write("results/D-durability-redb4.json", serde_json::to_string_pretty(&res).unwrap()).unwrap();
 }
 
 // ------------------------------------------------------------------ savepoints
@@ -353,7 +353,7 @@ fn savepoint_test(_a: &Args, seed: u64) {
     // 4. persistent on clean txn with Durability::None
     {
         let mut w = db.begin_write().unwrap();
-        w.set_durability(Durability::None);
+        w.set_durability(Durability::None).unwrap();
         res.insert("persistent_on_clean_txn_durability_none".into(), fmt(w.persistent_savepoint().map(|id| format!("id {}", id))));
         w.abort().unwrap();
     }
@@ -380,9 +380,9 @@ fn savepoint_test(_a: &Args, seed: u64) {
         res.insert("ephemeral_after_restore".into(), fmt(w.ephemeral_savepoint().map(|_| "Savepoint".into())));
         w.abort().unwrap();
     }
-    let out = json!({"experiment": "savepoint after write (redb 2.6.4)", "env": crate::env_info(seed), "result": res});
+    let out = json!({"experiment": "savepoint after write (redb 4.6.0)", "env": crate::env_info(seed), "result": res});
     println!("{}", serde_json::to_string_pretty(&out).unwrap());
-    std::fs::write("results/C-savepoint.json", serde_json::to_string_pretty(&out).unwrap()).unwrap();
+    std::fs::write("results/C-savepoint-redb4.json", serde_json::to_string_pretty(&out).unwrap()).unwrap();
     drop(db);
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -402,7 +402,7 @@ fn reqbytes(a: &Args, seed: u64) {
     let e = RedbEngine::open(&trial, 1 << 30, &Tab::ALL);
     let mut rng = SmallRng::seed_from_u64(seed);
     let n = a.u("requests", 2000);
-    let one = |w: &mut crate::redb_eng::v2::W, rng: &mut SmallRng| {
+    let one = |w: &mut crate::redb_eng::v4::W, rng: &mut SmallRng| {
         let k = ds.next_stmt.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let id = stmt_id(k);
         let (s, p, o) = (ds.rnode(rng), rand_pred(rng), rand_obj(rng, ds.nodes));
@@ -441,5 +441,5 @@ fn reqbytes(a: &Args, seed: u64) {
     let _ = std::fs::remove_file(&trial);
     let res = json!({"experiment": "bytes written per one-statement request (ADR 0025)", "env": crate::env_info(seed),
         "base": base, "loaded_stmts": meta.loaded_stmts, "result": out});
-    std::fs::write(a.s("out", "results/C-reqbytes-10M.json"), serde_json::to_string_pretty(&res).unwrap()).unwrap();
+    std::fs::write(a.s("out", "results/C-reqbytes-10M-redb4.json"), serde_json::to_string_pretty(&res).unwrap()).unwrap();
 }

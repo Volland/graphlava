@@ -17,7 +17,7 @@ Statements carry statements, hyperedges are stored once, graphs nest inside grap
 
 <p align="center">
 <a href="https://github.com/Volland/graphlava/actions/workflows/ci.yml"><img src="https://github.com/Volland/graphlava/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-<img src="https://img.shields.io/badge/rust-1.87%2B-orange" alt="Rust 1.87+">
+<img src="https://img.shields.io/badge/rust-1.90%2B-orange" alt="Rust 1.90+">
 <img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue" alt="MIT OR Apache-2.0">
 </p>
 
@@ -42,7 +42,7 @@ It is tuned for agent-memory workloads: many small write transactions, frequent 
 cargo add graphlava@0.1.0-alpha.1
 ```
 
-This is a pre-release, so name the version: `cargo add graphlava` alone does not pick it. Rust 1.87 or newer; Linux, macOS, Windows, iOS and Android. For a command line, `cargo install graphlava-cli --version 0.1.0-alpha.1` gives you the `graphlava` binary.
+This is a pre-release, so name the version: `cargo add graphlava` alone does not pick it. Rust 1.90 or newer; Linux, macOS, Windows, iOS and Android. For a command line, `cargo install graphlava-cli --version 0.1.0-alpha.1` gives you the `graphlava` binary.
 
 ## Quick start
 

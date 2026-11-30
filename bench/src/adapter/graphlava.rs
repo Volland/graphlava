@@ -80,7 +80,7 @@ impl Adapter for GraphlavaAdapter {
             "engine": "graphlava",
             "file": self.path.display().to_string(),
             "version": graphlava::VERSION,
-            "storage": "redb 2.6.4, single file",
+            "storage": "redb 4.6.0, single file",
             "group_window_ms": self.opts.group_window.as_millis() as u64,
             "cache_bytes": self.opts.cache_bytes,
             "max_relaxed_run": self.opts.max_relaxed_run,

@@ -19,7 +19,7 @@ npm run build      # builds this crate with @napi-rs/cli into graphlava.<target>
 npm test           # node:test suites, the conformance corpus and the oracle replay
 ```
 
-Rust 1.88 or newer (napi 3 needs it; the core crate needs 1.87).
+Rust 1.90 or newer (the core crate needs it; napi 3 alone needs 1.88).
 
 ## Learn more
 

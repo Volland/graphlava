@@ -294,7 +294,9 @@ pub fn to_core(code: u32, a: &[Arg]) -> Result<CoreOp, Error> {
                 ));
             }
             let pairs = |xs: &[Arg]| -> Result<Vec<(TermRef, TermRef)>, Error> {
-                xs.chunks_exact(2)
+                xs.as_chunks::<2>()
+                    .0
+                    .iter()
                     .map(|c| Ok((term(&c[0], "role")?, term(&c[1], "filler")?)))
                     .collect()
             };

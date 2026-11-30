@@ -388,10 +388,10 @@ pub fn dependents(kv: &dyn KvRead, y: Id) -> Result<Vec<Id>> {
     let mut out = Vec::new();
     for e in prefix_iter(kv, &tb::GMEM_REV, &y.be()) {
         let (k, _) = e?;
-        if let Some((_, ptr)) = graph::gmem_get(kv, Id::from_be(&k[8..]), y)? {
-            if !ptr.is_null() {
-                out.push(ptr);
-            }
+        if let Some((_, ptr)) = graph::gmem_get(kv, Id::from_be(&k[8..]), y)?
+            && !ptr.is_null()
+        {
+            out.push(ptr);
         }
     }
     if y.kind() == Kind::Hyperedge {
@@ -418,15 +418,16 @@ pub(crate) fn virtual_matches(
     }
     let type_id = graph::sys_id(kv, mk::SYS_TYPE)?;
     let emit = |h: &Hyperedge, out: &mut Vec<Match>| -> Result<()> {
-        if let Some(t) = type_id {
-            if p.is_none_or(|p| p == t) && o.is_none_or(|o| o == h.ty) {
-                out.push(Match {
-                    s: h.id,
-                    p: t,
-                    o: h.ty,
-                    id: None,
-                });
-            }
+        if let Some(t) = type_id
+            && p.is_none_or(|p| p == t)
+            && o.is_none_or(|o| o == h.ty)
+        {
+            out.push(Match {
+                s: h.id,
+                p: t,
+                o: h.ty,
+                id: None,
+            });
         }
         for (r, n) in &h.roles {
             if p.is_none_or(|p| p == *r) && o.is_none_or(|o| o == *n) {
@@ -457,16 +458,17 @@ pub(crate) fn virtual_matches(
                     });
                 }
             }
-            if let Some(t) = type_id {
-                if p.is_none_or(|p| p == t) && hedge_type(kv, n)?.is_some() {
-                    for e in hedges_of_type(kv, n)? {
-                        out.push(Match {
-                            s: e,
-                            p: t,
-                            o: n,
-                            id: None,
-                        });
-                    }
+            if let Some(t) = type_id
+                && p.is_none_or(|p| p == t)
+                && hedge_type(kv, n)?.is_some()
+            {
+                for e in hedges_of_type(kv, n)? {
+                    out.push(Match {
+                        s: e,
+                        p: t,
+                        o: n,
+                        id: None,
+                    });
                 }
             }
         }

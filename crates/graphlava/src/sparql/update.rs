@@ -190,10 +190,8 @@ fn apply(
             }
             for (g, name) in targets {
                 rep.deleted += st.drop_graph(g, false)?.len();
-                if keep {
-                    if let Some(n) = name {
-                        st.graph(&TermRef::Term(n), true)?;
-                    }
+                if keep && let Some(n) = name {
+                    st.graph(&TermRef::Term(n), true)?;
                 }
             }
             Ok(())
@@ -486,11 +484,11 @@ fn write(
     let mut reifiers: Vec<(W, (W, W, W))> = Vec::new();
     let mut plain_ins = Vec::new();
     for q in ins {
-        if is_reifies(&q.p) {
-            if let W::Triple(b) = &q.o {
-                reifiers.push((q.s.clone(), (**b).clone()));
-                continue;
-            }
+        if is_reifies(&q.p)
+            && let W::Triple(b) = &q.o
+        {
+            reifiers.push((q.s.clone(), (**b).clone()));
+            continue;
         }
         plain_ins.push(q);
     }

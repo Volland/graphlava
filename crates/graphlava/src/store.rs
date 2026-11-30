@@ -293,27 +293,27 @@ pub fn find_stored(
         (None, Some(p)) => {
             // Value index when usable, else the predicate's node list (`plist`):
             // only nodes that have the predicate are read.
-            if let Some(o) = o.filter(|o| !o.is_owned_literal()) {
-                if pred_flags(kv, p)? & pflag::VIDX_READY != 0 {
-                    // value index: one key range per value, rechecked by ID
-                    let sk = if o.is_inline() {
-                        o.raw()
-                    } else {
-                        sort_key_by_decode(kv, o)?
-                    };
-                    for e in prefix_iter(kv, &tb::PROPIDX, &key(&[p, Id(sk)])) {
-                        let (k, _) = e?;
-                        if Id::from_be(&k[24..]) == o {
-                            out.push(Match {
-                                s: Id::from_be(&k[16..]),
-                                p,
-                                o,
-                                id: None,
-                            });
-                        }
+            if let Some(o) = o.filter(|o| !o.is_owned_literal())
+                && pred_flags(kv, p)? & pflag::VIDX_READY != 0
+            {
+                // value index: one key range per value, rechecked by ID
+                let sk = if o.is_inline() {
+                    o.raw()
+                } else {
+                    sort_key_by_decode(kv, o)?
+                };
+                for e in prefix_iter(kv, &tb::PROPIDX, &key(&[p, Id(sk)])) {
+                    let (k, _) = e?;
+                    if Id::from_be(&k[24..]) == o {
+                        out.push(Match {
+                            s: Id::from_be(&k[16..]),
+                            p,
+                            o,
+                            id: None,
+                        });
                     }
-                    return Ok(out);
                 }
+                return Ok(out);
             }
             for e in prefix_iter(kv, &tb::PLIST, &p.be()) {
                 let (k, _) = e?;
@@ -1303,12 +1303,12 @@ impl<'a> Store<'a> {
         if flags & flag::UNASSERTED != 0 {
             return invalid("an unasserted statement cannot be updated; assert it first");
         }
-        if let Some(e) = &expected {
-            if !self.obj_eq(t.o, e)? {
-                return Err(Error::Conflict(format!(
-                    "statement {id} no longer has the expected object"
-                )));
-            }
+        if let Some(e) = &expected
+            && !self.obj_eq(t.o, e)?
+        {
+            return Err(Error::Conflict(format!(
+                "statement {id} no longer has the expected object"
+            )));
         }
         if self.obj_eq(t.o, &o)? {
             return Ok(());
@@ -1332,15 +1332,14 @@ impl<'a> Store<'a> {
             t.p
         );
         if !multi {
-            if let Obj::Id(n) = &o {
-                if self.ro().get(&tb::SPO, &key(&[t.s, t.p, *n]))?.is_some()
-                    || self.unasserted_get(Triple { o: *n, ..t })?.is_some()
-                {
-                    return Err(Error::Conflict(format!(
-                        "({}, {}, {n}) already exists",
-                        t.s, t.p
-                    )));
-                }
+            if let Obj::Id(n) = &o
+                && (self.ro().get(&tb::SPO, &key(&[t.s, t.p, *n]))?.is_some()
+                    || self.unasserted_get(Triple { o: *n, ..t })?.is_some())
+            {
+                return Err(Error::Conflict(format!(
+                    "({}, {}, {n}) already exists",
+                    t.s, t.p
+                )));
             }
             if Self::obj_is_literal(&o) {
                 for v in self.inline_values(t.s, t.p)? {
@@ -1467,12 +1466,11 @@ impl<'a> Store<'a> {
                 break;
             }
         }
-        if found.is_none() {
-            if let Obj::Id(oid) = o {
-                if let Some(e) = prefix_iter(self.ro(), &tb::SPO_M, &key(&[s, p, oid])).next() {
-                    found = Some(Id::from_be(&e?.0[24..]));
-                }
-            }
+        if found.is_none()
+            && let Obj::Id(oid) = o
+            && let Some(e) = prefix_iter(self.ro(), &tb::SPO_M, &key(&[s, p, oid])).next()
+        {
+            found = Some(Id::from_be(&e?.0[24..]));
         }
         let Some(id) = found else {
             return Ok(false);

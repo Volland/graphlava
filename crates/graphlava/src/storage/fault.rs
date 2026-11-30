@@ -7,10 +7,11 @@
 //! holds exactly what a power loss would leave.
 
 use std::io;
+use std::ops::Bound;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use redb::StorageBackend;
+use redb::{BackendError, StorageBackend};
 
 /// What a crash loses.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -105,13 +106,14 @@ impl StorageBackend for FaultBackend {
         }
     }
 
-    fn read(&self, offset: u64, len: usize) -> Result<Vec<u8>, io::Error> {
+    fn read(&self, offset: u64, buf: &mut [u8]) -> Result<(), io::Error> {
         let p = self.pending.lock().expect("fault backend lock");
         let file_len = self.inner.len()?;
-        let mut buf = vec![0u8; len];
+        let len = buf.len();
+        buf.fill(0);
         if offset < file_len {
             let avail = ((file_len - offset) as usize).min(len);
-            buf[..avail].copy_from_slice(&self.inner.read(offset, avail)?);
+            self.inner.read(offset, &mut buf[..avail])?;
         }
         for (o, d) in &p.writes {
             let (start, end) = (*o, *o + d.len() as u64);
@@ -124,7 +126,7 @@ impl StorageBackend for FaultBackend {
             buf[(from - rs) as usize..(to - rs) as usize]
                 .copy_from_slice(&d[(from - start) as usize..(to - start) as usize]);
         }
-        Ok(buf)
+        Ok(())
     }
 
     fn set_len(&self, len: u64) -> Result<(), io::Error> {
@@ -145,7 +147,7 @@ impl StorageBackend for FaultBackend {
         }
     }
 
-    fn sync_data(&self, eventual: bool) -> Result<(), io::Error> {
+    fn sync_data(&self) -> Result<(), io::Error> {
         self.tick();
         if self.buffered() {
             let mut p = self.pending.lock().expect("fault backend lock");
@@ -158,7 +160,7 @@ impl StorageBackend for FaultBackend {
                 }
             }
         }
-        self.inner.sync_data(eventual)
+        self.inner.sync_data()
     }
 
     fn write(&self, offset: u64, data: &[u8]) -> Result<(), io::Error> {
@@ -174,5 +176,34 @@ impl StorageBackend for FaultBackend {
         } else {
             self.inner.write(offset, data)
         }
+    }
+
+    // redb 4.x takes the file lock through the backend and releases it in
+    // `close`; every method not forwarded here would default to
+    // `Unsupported` and silently drop the single-owner lock.
+    fn close(&self) -> Result<(), io::Error> {
+        self.inner.close()
+    }
+    fn try_lock_range(&self, start: Bound<u64>, end: Bound<u64>) -> Result<bool, BackendError> {
+        self.inner.try_lock_range(start, end)
+    }
+    fn try_lock_shared_range(
+        &self,
+        start: Bound<u64>,
+        end: Bound<u64>,
+    ) -> Result<bool, BackendError> {
+        self.inner.try_lock_shared_range(start, end)
+    }
+    fn lock_range(&self, start: Bound<u64>, end: Bound<u64>) -> Result<(), BackendError> {
+        self.inner.lock_range(start, end)
+    }
+    fn lock_shared_range(&self, start: Bound<u64>, end: Bound<u64>) -> Result<(), BackendError> {
+        self.inner.lock_shared_range(start, end)
+    }
+    fn unlock_range(&self, start: Bound<u64>, end: Bound<u64>) -> Result<(), BackendError> {
+        self.inner.unlock_range(start, end)
+    }
+    fn query_lock_range(&self, start: Bound<u64>, end: Bound<u64>) -> Result<bool, BackendError> {
+        self.inner.query_lock_range(start, end)
     }
 }

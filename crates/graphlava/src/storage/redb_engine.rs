@@ -4,7 +4,9 @@
 //! Fixed-width keys and values map to `&[u8; N]` tables and variable ones to
 //! `&[u8]` (rule `pl-v1-plain`); empty values map to `()`. `Flush` is
 //! `Durability::Immediate` and `NoFlush` is `Durability::None`
-//! (rule `st-durability-map`, still provisional per `st-redb-durability-verify`).
+//! (rule `st-durability-map`); redb 4.x has no `Durability::Eventual`.
+//! The OS file lock is taken through the storage backend, so wrapping
+//! backends forward the lock methods.
 
 // @tg: implements:: [[openspec:transactions#Single owner process]]
 // @tg: implements:: [[openspec:transactions#Snapshot reads and one writer]]
@@ -12,7 +14,7 @@
 use std::ops::Bound;
 use std::path::Path;
 
-use redb::{ReadableTable, TableDefinition};
+use redb::{ReadableDatabase, ReadableTable, TableDefinition};
 
 use super::{EngineDurability, Entry, KvRead, KvWrite, Storage, TableDef, Width};
 use crate::error::{Error, Result, corrupted};
@@ -384,9 +386,7 @@ impl RedbStorage {
         opts: &EngineOptions,
     ) -> Result<(redb::Database, std::sync::Arc<dyn redb::StorageBackend>)> {
         let mut builder = redb::Builder::new();
-        builder
-            .set_cache_size(opts.cache_bytes)
-            .create_with_file_format_v3(true);
+        builder.set_cache_size(opts.cache_bytes);
         let file = std::fs::OpenOptions::new()
             .read(true)
             .write(true)
@@ -404,6 +404,29 @@ impl RedbStorage {
             .create_with_backend(SharedBackend(shared.clone()))
             .map_err(map_db)?;
         Ok((db, shared))
+    }
+
+    /// Runs `check` on a read-only view of an existing file before the file is
+    /// opened for writing. redb 4.x rewrites header bytes on every read-write
+    /// open, so a file that must be refused untouched ([[openspec:transactions#Portable file format]],
+    /// scenario "Unknown feature flag") is judged here, where nothing is written.
+    ///
+    /// A missing or empty file, or one a read-only open cannot take (held by
+    /// another owner, in need of repair, written by another redb format),
+    /// passes: the read-write open that follows reports those itself and
+    /// checks again.
+    pub fn preflight(path: &Path, check: impl FnOnce(&RedbRead) -> Result<()>) -> Result<()> {
+        match std::fs::metadata(path) {
+            Ok(m) if m.len() > 0 => {}
+            _ => return Ok(()),
+        }
+        let Ok(db) = redb::ReadOnlyDatabase::open(path) else {
+            return Ok(());
+        };
+        let Ok(txn) = db.begin_read() else {
+            return Ok(());
+        };
+        check(&RedbRead(txn))
     }
 
     fn handle(&self) -> std::sync::RwLockReadGuard<'_, Option<redb::Database>> {
@@ -464,9 +487,12 @@ impl RedbStorage {
         let len = backend.len()?;
         let mut out = std::fs::File::create(to)?;
         let mut off = 0;
+        let mut buf = Vec::new();
         while off < len {
             let n = CHUNK.min(len - off);
-            out.write_all(&backend.read(off, n as usize)?)?;
+            buf.resize(n as usize, 0);
+            backend.read(off, &mut buf)?;
+            out.write_all(&buf)?;
             off += n;
         }
         out.sync_all()?;
@@ -482,17 +508,66 @@ impl redb::StorageBackend for SharedBackend {
     fn len(&self) -> std::result::Result<u64, std::io::Error> {
         self.0.len()
     }
-    fn read(&self, offset: u64, len: usize) -> std::result::Result<Vec<u8>, std::io::Error> {
-        self.0.read(offset, len)
+    fn read(&self, offset: u64, out: &mut [u8]) -> std::result::Result<(), std::io::Error> {
+        self.0.read(offset, out)
     }
     fn set_len(&self, len: u64) -> std::result::Result<(), std::io::Error> {
         self.0.set_len(len)
     }
-    fn sync_data(&self, eventual: bool) -> std::result::Result<(), std::io::Error> {
-        self.0.sync_data(eventual)
+    fn sync_data(&self) -> std::result::Result<(), std::io::Error> {
+        self.0.sync_data()
     }
     fn write(&self, offset: u64, data: &[u8]) -> std::result::Result<(), std::io::Error> {
         self.0.write(offset, data)
+    }
+
+    // redb 4.x takes the file lock through the backend and releases it in
+    // `close`; every method not forwarded here would default to
+    // `Unsupported` and silently drop the single-owner lock.
+    fn close(&self) -> std::result::Result<(), std::io::Error> {
+        self.0.close()
+    }
+    fn try_lock_range(
+        &self,
+        start: Bound<u64>,
+        end: Bound<u64>,
+    ) -> std::result::Result<bool, redb::BackendError> {
+        self.0.try_lock_range(start, end)
+    }
+    fn try_lock_shared_range(
+        &self,
+        start: Bound<u64>,
+        end: Bound<u64>,
+    ) -> std::result::Result<bool, redb::BackendError> {
+        self.0.try_lock_shared_range(start, end)
+    }
+    fn lock_range(
+        &self,
+        start: Bound<u64>,
+        end: Bound<u64>,
+    ) -> std::result::Result<(), redb::BackendError> {
+        self.0.lock_range(start, end)
+    }
+    fn lock_shared_range(
+        &self,
+        start: Bound<u64>,
+        end: Bound<u64>,
+    ) -> std::result::Result<(), redb::BackendError> {
+        self.0.lock_shared_range(start, end)
+    }
+    fn unlock_range(
+        &self,
+        start: Bound<u64>,
+        end: Bound<u64>,
+    ) -> std::result::Result<(), redb::BackendError> {
+        self.0.unlock_range(start, end)
+    }
+    fn query_lock_range(
+        &self,
+        start: Bound<u64>,
+        end: Bound<u64>,
+    ) -> std::result::Result<bool, redb::BackendError> {
+        self.0.query_lock_range(start, end)
     }
 }
 
@@ -525,10 +600,13 @@ impl Storage for RedbStorage {
         if self.opts.quick_repair && matches!(durability, EngineDurability::Flush) {
             txn.set_quick_repair(true);
         }
+        // Fails only for a modified persistent savepoint or a multi-process
+        // concurrency mode, neither of which the engine uses.
         txn.set_durability(match durability {
             EngineDurability::Flush => redb::Durability::Immediate,
             EngineDurability::NoFlush => redb::Durability::None,
-        });
+        })
+        .map_err(|e| corrupted(e.to_string()))?;
         txn.commit().map_err(map_commit)
     }
 

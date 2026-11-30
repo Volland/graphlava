@@ -27,7 +27,7 @@ rustyline = { version = "17", default-features = false, features = ["with-file-h
 
 [dev-dependencies]
 # Only to damage a test file for `graphlava check`; pinned like the core.
-redb = "=2.6.4"
+redb = "=4.6.0"
 tempfile = "3.27.0"
 
 [lints]

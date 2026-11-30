@@ -75,50 +75,49 @@ fn goal_relations(ex: &Exec<'_>, prog: &eval::Compiled, name: &str) -> Result<ev
         return Ok(eval::Relations::new());
     }
     let rule = prog.rules.iter().find(|r| r.head == name);
-    if let Some(r) = rule {
-        if let Node::Rel {
+    if let Some(r) = rule
+        && let Node::Rel {
             name: inner, args, ..
         } = &r.body
-        {
-            let adorn: Vec<bool> = args.iter().map(|a| matches!(a, Pt::Const(_))).collect();
-            if let Some((mprog, seed, goal_ad)) = eval::magic(prog, inner, &adorn) {
-                let seeds: Vec<Id> = args
-                    .iter()
-                    .filter_map(|a| if let Pt::Const(c) = a { Some(*c) } else { None })
-                    .collect();
-                let rels = eval::run(ex, &mprog, &[(seed, vec![seeds])])?;
-                // project the adorned answers onto the goal's head
-                let mut out = eval::Relations::new();
-                let tuples = rels.get(&goal_ad).cloned().unwrap_or_default();
-                let mut goal = BTreeMap::new();
-                for t in tuples.keys() {
-                    let mut row = vec![Id(0); ex_width(r)];
-                    let mut ok = true;
-                    for (a, v) in args.iter().zip(t) {
-                        if let Pt::Var(s) = a {
-                            if !row[*s].is_null() && row[*s] != *v {
-                                ok = false;
-                            }
-                            row[*s] = *v;
+    {
+        let adorn: Vec<bool> = args.iter().map(|a| matches!(a, Pt::Const(_))).collect();
+        if let Some((mprog, seed, goal_ad)) = eval::magic(prog, inner, &adorn) {
+            let seeds: Vec<Id> = args
+                .iter()
+                .filter_map(|a| if let Pt::Const(c) = a { Some(*c) } else { None })
+                .collect();
+            let rels = eval::run(ex, &mprog, &[(seed, vec![seeds])])?;
+            // project the adorned answers onto the goal's head
+            let mut out = eval::Relations::new();
+            let tuples = rels.get(&goal_ad).cloned().unwrap_or_default();
+            let mut goal = BTreeMap::new();
+            for t in tuples.keys() {
+                let mut row = vec![Id(0); ex_width(r)];
+                let mut ok = true;
+                for (a, v) in args.iter().zip(t) {
+                    if let Pt::Var(s) = a {
+                        if !row[*s].is_null() && row[*s] != *v {
+                            ok = false;
                         }
+                        row[*s] = *v;
                     }
-                    if !ok {
-                        continue;
-                    }
-                    let head: Vec<Id> = r
-                        .head_args
-                        .iter()
-                        .map(|h| match h {
-                            eval::HeadArg::Pt(Pt::Var(s)) => row[*s],
-                            eval::HeadArg::Pt(Pt::Const(c)) => *c,
-                            eval::HeadArg::Agg(..) => Id(0),
-                        })
-                        .collect();
-                    goal.insert(head, ());
                 }
-                out.insert(name.to_string(), goal);
-                return Ok(out);
+                if !ok {
+                    continue;
+                }
+                let head: Vec<Id> = r
+                    .head_args
+                    .iter()
+                    .map(|h| match h {
+                        eval::HeadArg::Pt(Pt::Var(s)) => row[*s],
+                        eval::HeadArg::Pt(Pt::Const(c)) => *c,
+                        eval::HeadArg::Agg(..) => Id(0),
+                    })
+                    .collect();
+                goal.insert(head, ());
             }
+            out.insert(name.to_string(), goal);
+            return Ok(out);
         }
     }
     eval::run(ex, prog, &[])

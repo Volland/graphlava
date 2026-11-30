@@ -646,10 +646,10 @@ impl Store<'_> {
     /// Removes one of several memberships; writes a tombstone for the home one.
     fn drop_membership(&mut self, x: Id, g: Id) -> Result<Vec<Id>> {
         let mut removed = Vec::new();
-        if let Some((_, ptr)) = gmem_get(self.ro(), g, x)? {
-            if !ptr.is_null() {
-                removed = self.cascade(&[ptr], DeleteMode::Cascade, 1)?;
-            }
+        if let Some((_, ptr)) = gmem_get(self.ro(), g, x)?
+            && !ptr.is_null()
+        {
+            removed = self.cascade(&[ptr], DeleteMode::Cascade, 1)?;
         }
         if g == home(self.ro(), x)? {
             tb::set_feature(self.kv, feature::MEMBERSHIP)?;
@@ -678,10 +678,10 @@ impl Store<'_> {
             return Err(Error::NotFound(x.raw()));
         }
         let entry = gmem_get(self.ro(), g, x)?;
-        if let Some((_, ptr)) = entry {
-            if !ptr.is_null() {
-                return Ok(ptr);
-            }
+        if let Some((_, ptr)) = entry
+            && !ptr.is_null()
+        {
+            return Ok(ptr);
         }
         let in_id = self.sys(mk::SYS_IN, crate::term::META_IN)?;
         let h = home(self.ro(), x)?;
@@ -709,13 +709,13 @@ impl Store<'_> {
     /// pointer, dropping an entry that only held it.
     pub(crate) fn unlink_membership(&mut self, id: Id, t: Triple) -> Result<()> {
         let (g, x) = (t.o, t.s);
-        if let Some((f, ptr)) = gmem_get(self.ro(), g, x)? {
-            if ptr == id {
-                if f == gflag::HOME {
-                    gmem_del(self.kv, g, x)?;
-                } else {
-                    gmem_put(self.kv, g, x, f, Id(0))?;
-                }
+        if let Some((f, ptr)) = gmem_get(self.ro(), g, x)?
+            && ptr == id
+        {
+            if f == gflag::HOME {
+                gmem_del(self.kv, g, x)?;
+            } else {
+                gmem_put(self.kv, g, x, f, Id(0))?;
             }
         }
         Ok(())

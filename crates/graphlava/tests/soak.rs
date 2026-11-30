@@ -157,20 +157,20 @@ fn soak_against_the_model() {
             };
             let res = db.submit(WriteRequest { ops }, durability).unwrap();
             // annotate a fresh employer statement now and then
-            if let [graphlava::OpResult::Id(Some(id))] = res.results.as_slice() {
-                if next(3) == 0 {
-                    db.submit(
-                        WriteRequest {
-                            ops: vec![CoreOp::Annotate {
-                                id: *id,
-                                p: iri("confidence").into(),
-                                o: Term::double(next(100) as f64 / 100.0).into(),
-                            }],
-                        },
-                        Durability::Relaxed,
-                    )
-                    .unwrap();
-                }
+            if let [graphlava::OpResult::Id(Some(id))] = res.results.as_slice()
+                && next(3) == 0
+            {
+                db.submit(
+                    WriteRequest {
+                        ops: vec![CoreOp::Annotate {
+                            id: *id,
+                            p: iri("confidence").into(),
+                            o: Term::double(next(100) as f64 / 100.0).into(),
+                        }],
+                    },
+                    Durability::Relaxed,
+                )
+                .unwrap();
             }
             ops_done += 1;
         }
