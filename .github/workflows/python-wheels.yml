@@ -12,6 +12,8 @@ on:
   pull_request:
     paths: ["crates/graphlava/**", "crates/graphlava-py/**", "bindings/conformance/**", ".github/workflows/python-wheels.yml"]
   workflow_dispatch:
+  # publish.yml builds the release wheels with this same workflow.
+  workflow_call:
 
 jobs:
   test:

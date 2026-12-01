@@ -19,6 +19,8 @@ on:
   schedule:
     - cron: "30 3 * * *"
   workflow_dispatch:
+  # publish.yml builds the release addons with this same workflow.
+  workflow_call:
 
 defaults:
   run:
@@ -204,7 +206,9 @@ jobs:
 
   bench:
     name: nightly Binding overhead (Node)
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    # github.workflow is the caller's name when publish.yml calls this file,
+    # so a release never queues on the bench runner.
+    if: github.workflow == 'node' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     # The fixed Linux x86_64 nightly runner of adr 0020.
     runs-on: [self-hosted, linux, x64, bench]
     steps:
