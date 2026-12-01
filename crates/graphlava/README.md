@@ -21,7 +21,7 @@ Statements carry statements, hyperedges are stored once, graphs nest inside grap
 <img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue" alt="MIT OR Apache-2.0">
 </p>
 
-> **Status: pre-release `0.1.0-alpha.2`.** The store, named and nested graphs, hyperedges, SPARQL 1.2 and Datalog are implemented and tested. The file format is **not frozen yet**: files written by this version may not open in the next one. Do not keep data you cannot regenerate.
+> **Status: pre-release `0.1.0-alpha.3`.** The store, named and nested graphs, hyperedges, SPARQL 1.2 and Datalog are implemented and tested. The file format is **not frozen yet**: files written by this version may not open in the next one. Do not keep data you cannot regenerate.
 
 ## What it is
 
@@ -39,10 +39,10 @@ It is tuned for agent-memory workloads: many small write transactions, frequent 
 ## Install
 
 ```sh
-cargo add graphlava@0.1.0-alpha.2
+cargo add graphlava@0.1.0-alpha.3
 ```
 
-This is a pre-release, so name the version: `cargo add graphlava` alone does not pick it. Rust 1.90 or newer; Linux, macOS, Windows, iOS and Android. For a command line, `cargo install graphlava-cli --version 0.1.0-alpha.2` gives you the `graphlava` binary.
+This is a pre-release, so name the version: `cargo add graphlava` alone does not pick it. Rust 1.90 or newer; Linux, macOS, Windows, iOS and Android. For a command line, `cargo install graphlava-cli --version 0.1.0-alpha.3` gives you the `graphlava` binary.
 
 ## Quick start
 

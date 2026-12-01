@@ -21,21 +21,21 @@ SPARQL&nbsp;1.2 and Datalog from the shell, RDF&nbsp;1.2 in and out, an interact
 <img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue" alt="MIT OR Apache-2.0">
 </p>
 
-> **Status: pre-release (`0.1.0-alpha.2`).** The tool and the [graphlava](https://crates.io/crates/graphlava) core it embeds are pre-release. The file format is **not frozen yet**: files written by this version may not open in the next one. Keep your data in RDF too (`graphlava export`) and do not keep anything you cannot regenerate.
+> **Status: pre-release (`0.1.0-alpha.3`).** The tool and the [graphlava](https://crates.io/crates/graphlava) core it embeds are pre-release. The file format is **not frozen yet**: files written by this version may not open in the next one. Keep your data in RDF too (`graphlava export`) and do not keep anything you cannot regenerate.
 
 ## Install
 
 This is a pre-release, and `cargo install` skips pre-releases unless you name the version:
 
 ```sh
-cargo install graphlava-cli --version 0.1.0-alpha.2
+cargo install graphlava-cli --version 0.1.0-alpha.3
 ```
 
 That installs one binary, `graphlava`. Rust 1.90 or newer.
 
 ```console
 $ graphlava --version
-graphlava 0.1.0-alpha.2 (graphlava core 0.1.0-alpha.2, file format 1)
+graphlava 0.1.0-alpha.3 (graphlava core 0.1.0-alpha.3, file format 1)
 ```
 
 ## Commands
@@ -238,7 +238,7 @@ The format comes from `--format` or the `-o` extension, N-Quads by default. N-Tr
 
 ```console
 $ graphlava shell memory.glv
-graphlava 0.1.0-alpha.2 (graphlava core 0.1.0-alpha.2, file format 1) shell on memory.glv. Statements end with ';' or an empty line; .help for commands.
+graphlava 0.1.0-alpha.3 (graphlava core 0.1.0-alpha.3, file format 1) shell on memory.glv. Statements end with ';' or an empty line; .help for commands.
 sparql> .prefix : <http://example.org/>
 sparql> SELECT ?who ?since WHERE {
 ......>   << ?who :knows ?x ~ ?r >> . ?r :since ?since
@@ -287,7 +287,7 @@ orderings                spo pos osp (base), pso absent, sop absent, ops absent
 graph depth limit        64
 owned literal threshold  256 bytes
 namespace cap            65536
-core version             0.1.0-alpha.2 (cli 0.1.0-alpha.2)
+core version             0.1.0-alpha.3 (cli 0.1.0-alpha.3)
 ```
 
 ```console
