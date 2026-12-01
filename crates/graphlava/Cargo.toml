@@ -14,12 +14,12 @@ categories = ["database-implementations", "embedded"]
 
 [dependencies]
 oxrdf = { version = "0.3.5", features = ["rdf-12"] }
-md-5 = "0.10"
-redb = "=4.6.0"
+md-5 = "0.11"
+redb = "=5.0.0"
 regex = "1"
-roaring = "0.11.3"
-sha1 = "0.10"
-sha2 = "0.10"
+roaring = "0.12.0"
+sha1 = "0.11"
+sha2 = "0.11"
 spargebra = { version = "0.4.8", features = ["sparql-12"] }
 xxhash-rust = { version = "0.8.21", features = ["xxh3"] }
 
@@ -35,7 +35,7 @@ iai-callgrind = "=0.16.1"
 oxrdfxml = { version = "0.2", features = ["rdf-12"] }
 oxttl = { version = "0.2", features = ["rdf-12"] }
 proptest = "1.11.0"
-redb = "=4.6.0"
+redb = "=5.0.0"
 serde_json = "1.0.154"
 sparesults = { version = "0.3", features = ["sparql-12"] }
 tempfile = "3.27.0"
