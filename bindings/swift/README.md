@@ -98,6 +98,8 @@ let client = ExtensionClient(appGroupContainer: groupURL, extensionID: "share")
 try client.submit(sparqlUpdate: "PREFIX : <http://example.org/> INSERT DATA { :n :saved true }")
 ```
 
+[`HostApp/`](HostApp) is a minimal SwiftUI app with a share extension wired this way: the app opens the database in the app-group container with `OpenOptions(appGroupContainer:)`, which applies the extension's journal, and the extension writes only through `ExtensionClient`. Generate the project with `cd HostApp && xcodegen generate`; set `GRAPHLAVA_APP_GROUP` and the bundle IDs in `project.yml` to ones your team owns before running on a device.
+
 ## Learn more
 
 - [graphlava.org](https://graphlava.org) · [Mini book](https://graphlava.org/book/) · [Articles](https://graphlava.org/articles/)
