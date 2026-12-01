@@ -25,8 +25,8 @@ Builds on the archived `2026-11-24-v0-query` change (task 4.1) and depends on `v
 - [x] 3.6 Implement the async row iterator, `BigUint64Array` batches, snapshot release on `return()`, and the debug snapshot counter. Annotate `[[openspec:node-binding#Node row streaming]]`.
 - [x] 3.7 Implement `GraphlavaError` codes with `bigint` fields and the panic mapping. Annotate `[[openspec:node-binding#Node errors]]`.
 - [x] 3.8 Write the `.d.ts` files and pass `tsc --strict` on the examples.
-- [ ] 3.9 Set up the prebuild matrix (6 targets × Node 20/22/24) with the install smoke test and the unsupported-platform error. Annotate `[[openspec:node-binding#Node packaging]]`.
-  - Configured, not verified here: `.github/workflows/node.yml` builds the six targets, runs `npm test` on Node 20/22/24 for each, and installs the packed tarballs (`@graphlava/node` + `@graphlava/node-<target>`) for the smoke test `bindings/node/test-support/smoke.mjs`. The unsupported-platform error is tested locally (`test/packaging.test.mjs`). Only darwin-arm64 on Node 26 was run locally; the matrix runs in CI only. Publishing to npm is out of scope.
+- [x] 3.9 Set up the prebuild matrix (6 targets × Node 20/22/24) with the install smoke test and the unsupported-platform error. Annotate `[[openspec:node-binding#Node packaging]]`.
+  - Verified in CI: `.github/workflows/node.yml` builds the six targets, runs `npm test` on Node 20/22/24 per target (musl in an Alpine container) and installs the packed tarballs for `test-support/smoke.mjs` on every target × Node version; all 43 jobs pass on main (run 46523174601). The unsupported-platform error is covered by `test/packaging.test.mjs`. Publishing to npm is out of scope.
 
 ## 4. Benchmarks
 
