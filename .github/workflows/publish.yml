@@ -1,0 +1,175 @@
+# Publish the Python package `graphlava` to PyPI and the Node packages
+# `@graphlava/node` + `@graphlava/node-<target>` to npm. Setup: docs/publishing.md.
+#
+# Tag push `vX.Y.Z[-pre]`: build and test with python-wheels.yml and node.yml,
+#   then publish. The tag must equal the workspace version in Cargo.toml.
+# Manual run (Actions -> publish -> Run workflow): dry run by default, which
+#   builds everything and checks the packages without uploading.
+#
+# PyPI uses trusted publishing (OIDC), so no token is stored. npm uses trusted
+# publishing once each package has a trusted publisher on npmjs.com; until
+# then (the first publish creates the packages) it uses the NPM_TOKEN secret
+# of the `npm` environment.
+name: publish
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Build and check only, do not upload"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      npm_tag: ${{ steps.v.outputs.npm_tag }}
+      publish: ${{ steps.v.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: v
+        shell: bash
+        run: |
+          version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version *= *"\(.*\)"/\1/p' Cargo.toml)
+          [ -n "$version" ] || { echo "::error::no [workspace.package] version in Cargo.toml"; exit 1; }
+          if [ "${{ github.event_name }}" = push ] && [ "${GITHUB_REF_NAME}" != "v$version" ]; then
+            echo "::error::tag ${GITHUB_REF_NAME} does not match Cargo.toml version $version"; exit 1
+          fi
+          # 0.1.0-alpha.2 -> dist-tag "alpha"; a release version -> "latest".
+          case "$version" in *-*) pre=${version#*-}; npm_tag=${pre%%.*} ;; *) npm_tag=latest ;; esac
+          publish=true
+          [ "${{ github.event_name }}" = workflow_dispatch ] && [ "${{ inputs.dry_run }}" = true ] && publish=false
+          echo "version=$version npm_tag=$npm_tag publish=$publish"
+          { echo "version=$version"; echo "npm_tag=$npm_tag"; echo "publish=$publish"; } >> "$GITHUB_OUTPUT"
+
+  python:
+    name: python
+    needs: version
+    uses: ./.github/workflows/python-wheels.yml
+
+  node:
+    name: node
+    needs: version
+    uses: ./.github/workflows/node.yml
+
+  check-python:
+    name: check Python dists
+    needs: python
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: wheels-*
+          path: dist
+          merge-multiple: true
+      - uses: actions/download-artifact@v8
+        with:
+          name: sdist
+          path: dist
+      - run: |
+          ls -l dist
+          pipx run twine check --strict dist/*
+
+  pypi:
+    name: publish to PyPI
+    needs: [version, check-python]
+    if: needs.version.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/graphlava/${{ needs.version.outputs.version }}/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: wheels-*
+          path: dist
+          merge-multiple: true
+      - uses: actions/download-artifact@v8
+        with:
+          name: sdist
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          skip-existing: true
+
+  npm:
+    name: ${{ needs.version.outputs.publish == 'true' && 'publish to npm' || 'npm dry run' }}
+    needs: [version, node]
+    runs-on: ubuntu-latest
+    # Dry runs use the environment too, so its branch policy must allow main.
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: bindings/node
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      NPM_TAG: ${{ needs.version.outputs.npm_tag }}
+      PUBLISH: ${{ needs.version.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      # Trusted publishing needs npm >= 11.5.1.
+      - run: npm install -g npm@latest && npm --version
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: bindings-*
+          path: ${{ runner.temp }}/bindings
+      - name: Put each addon into its per-target package
+        shell: bash
+        run: |
+          for dir in npm/*/; do
+            name=$(basename "$dir")
+            src="$RUNNER_TEMP/bindings/bindings-$name/graphlava.$name.node"
+            [ -f "$src" ] || { echo "::error::missing addon for $name"; exit 1; }
+            cp "$src" "$dir"
+          done
+      - name: Set version ${{ env.VERSION }} on every package
+        run: |
+          node -e '
+            const fs = require("fs"), v = process.env.VERSION;
+            const files = ["package.json", ...fs.readdirSync("npm").map(d => `npm/${d}/package.json`)];
+            for (const f of files) {
+              const p = JSON.parse(fs.readFileSync(f, "utf8"));
+              p.version = v;
+              for (const d of Object.keys(p.optionalDependencies ?? {})) p.optionalDependencies[d] = v;
+              fs.writeFileSync(f, JSON.stringify(p, null, 2) + "\n");
+            }'
+          git diff --stat
+      - name: Publish (per-target packages first, then @graphlava/node)
+        shell: bash
+        env:
+          # Empty once trusted publishing is set up and the secret is deleted;
+          # npm then authenticates with the workflow's OIDC token.
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          flags=(--access public --tag "$NPM_TAG" --provenance)
+          [ "$PUBLISH" = true ] || flags+=(--dry-run)
+          for dir in npm/*/ .; do
+            name=$(node -p "require('./$dir/package.json').name")
+            if [ "$PUBLISH" = true ] && npm view "$name@$VERSION" version >/dev/null 2>&1; then
+              echo "$name@$VERSION is already on npm, skipping"; continue
+            fi
+            echo "::group::$name@$VERSION"
+            (cd "$dir" && npm publish "${flags[@]}")
+            echo "::endgroup::"
+          done
