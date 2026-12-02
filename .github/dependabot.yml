@@ -5,6 +5,11 @@ updates:
     schedule: { interval: weekly }
     groups:
       cargo: { patterns: ["*"] }
+    ignore:
+      # redb majors change the file format: upgrade by hand, as its own
+      # change with a benchmark rerun (as for redb 2 -> 4 in 0.1.0-alpha.2).
+      - dependency-name: redb
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
