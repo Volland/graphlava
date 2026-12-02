@@ -84,6 +84,8 @@ Same dataset and workload on graphlava and tiramemsu, at 1, 10 and 100 versions 
 
 Expectation from the handover: close at 1 version, graphlava ahead as history grows. If graphlava is not ahead at 10 and 100 versions, the bottleneck is the query layer, not storage.
 
+tiramemsu runs `PRAGMA optimize` after every commit of 1000 or more statements by default, which turns a 10M-statement bulk load into repeated full `ANALYZE` passes. The adapter (`bench/src/adapter/tiramemsu.rs`) opens it with automatic optimize off and runs one full `ANALYZE` (`Db::optimize`) at the checkpoint after each bulk load; that time counts in tiramemsu's load time.
+
 <metric>
 
 Latency p50/p99 of the agent-memory mix; file size; write throughput; per version count.
