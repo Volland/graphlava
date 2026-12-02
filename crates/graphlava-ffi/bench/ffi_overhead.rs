@@ -381,7 +381,7 @@ fn ffi_run(path: &Path, nodes: u64, ops: usize) -> Run {
         listing(&mut buf, |b, cap, n| unsafe {
             graphlava_out(read, id, knows, b, cap, n)
         });
-        for q in buf.chunks_exact(4) {
+        for q in buf.as_chunks::<4>().0 {
             // SAFETY: as above; quads are (s, p, o, id).
             listing(&mut buf2, |b, cap, n| unsafe {
                 graphlava_out(read, q[2], knows, b, cap, n)
