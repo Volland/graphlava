@@ -37,7 +37,7 @@ Builds on the archived `2026-11-24-v0-query` change (task 4.1) and depends on `v
 
 ## 5. Benchmarks
 
-- [ ] 5.1 Add the FFI host run to `Binding overhead` and record its baseline. — Not done: `Binding overhead` belongs to `v1-python-binding`; no FFI host run or baseline was added.
+- [ ] 5.1 Add the FFI host run to `Binding overhead` and record its baseline. — Partly done: the FFI host run exists (`cargo run --release -p graphlava-ffi --example ffi_overhead`, `crates/graphlava-ffi/bench/ffi_overhead.rs`). It times the `Binding overhead` workloads through Rust and through the C ABI on the same file, reports the difference, and gates `props` p50 at +20% over `bench/results/binding-overhead-ffi.baseline.json`. `bench/scripts/nightly.sh` runs it. The baseline value is pending: the first nightly run on the fixed Linux x86_64 runner sets it.
 - [ ] 5.2 Run [[17-benchmarks#Mobile]] on the reference iPhone and Android device at 1M and 10M statements, store the baselines, and gate suspend p99 below 500 ms. Annotate `[[openspec:mobile-bindings#Mobile latency]]`. — Not done: needs the reference devices and the nightly device runner.
 
 ## 6. Annotations and checks
