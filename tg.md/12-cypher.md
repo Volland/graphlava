@@ -8,13 +8,13 @@ specs: ["adr:0013", "adr:0004", "adr:0005", "adr:0006"]
 
 The Cypher/GQL subset that ships in v1: the supported clauses, how nodes, relationships, labels and properties map onto statements, and the semantics the shared IR must carry for it.
 
-- follows_from:: [[adr:0013]]
-- follows_from:: [[adr:0004]]
+- follows_from:: [[adrs#ADR 0013]]
+- follows_from:: [[adrs#ADR 0004]]
 - depends_on:: [[10-ir#Modes]] {strength: hard}
 
 ## Purpose
 
-Cypher is the second text surface, scheduled for v1 ([[adr:0013]]). This spec exists in v0 so that the IR carries edge isomorphism, bag semantics and Cypher nulls from the start and v1 needs no IR rewrite.
+Cypher is the second text surface, scheduled for v1 ([[adrs#ADR 0013]]). This spec exists in v0 so that the IR carries edge isomorphism, bag semantics and Cypher nulls from the start and v1 needs no IR rewrite.
 
 The target dialect is openCypher 9 for clause semantics, with GQL (ISO/IEC 39075:2024) spellings accepted where they are a superset of openCypher and cheap to parse. Detailed GQL conformance is not a goal.
 
@@ -78,13 +78,13 @@ A relationship variable binds the statement ID. `id(r)` returns it, and the same
 
 <rule id="cy-rel-literal" strength="must">
 
-A relationship can only connect two nodes. A Cypher property is never exposed as a relationship, and a statement whose object is a literal is a property, not a relationship ([[adr:0005]]).
+A relationship can only connect two nodes. A Cypher property is never exposed as a relationship, and a statement whose object is a literal is a property, not a relationship ([[adrs#ADR 0005]]).
 
 </rule>
 
 <rule id="cy-create-non-multi" strength="must">
 
-`CREATE (a)-[:T]->(b)` on a non-multi predicate `T` when `(a, T, b)` already exists binds the existing statement and creates nothing. This is a documented deviation from Cypher ([[adr:0004]]). On a `multi` predicate every `CREATE` makes a new statement with a new ID.
+`CREATE (a)-[:T]->(b)` on a non-multi predicate `T` when `(a, T, b)` already exists binds the existing statement and creates nothing. This is a documented deviation from Cypher ([[adrs#ADR 0004]]). On a `multi` predicate every `CREATE` makes a new statement with a new ID.
 
 </rule>
 

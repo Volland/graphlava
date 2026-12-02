@@ -9,10 +9,10 @@ specs: ["adr:0002", "adr:0006", "adr:0012", "adr:0018", "adr:0025", "adr:0026"]
 
 How graphlava runs transactions on redb: one writer and many snapshot readers in the owner process, three durability levels per transaction, group commit, crash recovery, and cascade delete.
 
-- follows_from:: [[adr:0002]]
-- follows_from:: [[adr:0012]]
-- follows_from:: [[adr:0025]]
-- follows_from:: [[adr:0006]]
+- follows_from:: [[adrs#ADR 0002]]
+- follows_from:: [[adrs#ADR 0012]]
+- follows_from:: [[adrs#ADR 0025]]
+- follows_from:: [[adrs#ADR 0006]]
 - depends_on:: [[05-storage-trait#Trait API]] {strength: hard}
 - depends_on:: [[02-id-encoding#Allocation]] {strength: hard}
 
@@ -22,11 +22,11 @@ Agent-memory workloads issue many small write transactions. This spec fixes what
 
 ## Transaction model
 
-One owner process holds the file ([[adr:0002]]). Inside it, one write transaction runs at a time and any number of read transactions read consistent snapshots.
+One owner process holds the file ([[adrs#ADR 0002]]). Inside it, one write transaction runs at a time and any number of read transactions read consistent snapshots.
 
 <rule id="tx-single-writer" strength="must">
 
-At most one write transaction is open per database file. Write requests from all clients queue in the owner process and run in arrival order. A write transaction sees its own uncommitted writes. Only code running in the owner process holds a write transaction; IPC and server clients submit one-shot write requests ([[16-api#Write requests]], [[adr:0026]]).
+At most one write transaction is open per database file. Write requests from all clients queue in the owner process and run in arrival order. A write transaction sees its own uncommitted writes. Only code running in the owner process holds a write transaction; IPC and server clients submit one-shot write requests ([[16-api#Write requests]], [[adrs#ADR 0026]]).
 
 </rule>
 
@@ -61,7 +61,7 @@ The leading paragraph lists what one base statement write touches; numbers are t
 
 ## Durability levels
 
-Each write transaction names one of three durability levels. The levels are defined by what they guarantee at acknowledgement, not by the OS call used ([[adr:0012]]).
+Each write transaction names one of three durability levels. The levels are defined by what they guarantee at acknowledgement, not by the OS call used ([[adrs#ADR 0012]]).
 
 <rule id="tx-durability-default" strength="must">
 
@@ -109,7 +109,7 @@ Mapping levels to specific OS primitives (`F_FULLFSYNC`, `F_BARRIERFSYNC`, `Flus
 
 ## Group commit
 
-Write requests are batched into one engine write transaction, which commits once, so pages shared by the batch are copied once and a batch becomes visible exactly when it is durable ([[adr:0025]]).
+Write requests are batched into one engine write transaction, which commits once, so pages shared by the batch are copied once and a batch becomes visible exactly when it is durable ([[adrs#ADR 0025]]).
 
 <rule id="tx-group-one-txn" strength="must">
 
@@ -169,7 +169,7 @@ One engine transaction holds all three requests and commits once with `Immediate
 
 ### Visibility before durability
 
-A batch becomes visible to new readers when its engine commit returns, which for a batch with any `sync` or `ordered` request is also when it is durable ([[adr:0025]]).
+A batch becomes visible to new readers when its engine commit returns, which for a batch with any `sync` or `ordered` request is also when it is durable ([[adrs#ADR 0025]]).
 
 Readers therefore never observe `sync` or `ordered` data that a crash can lose. Only a batch of `relaxed` requests is visible before it is durable.
 
@@ -197,7 +197,7 @@ State held only in the owner process (open batch, plan cache, statistics deltas 
 
 <rule id="tx-recovery-format" strength="must">
 
-On open, the format version and feature flags in `meta` are checked before any other read; an unknown flag refuses the open ([[adr:0018]]).
+On open, the format version and feature flags in `meta` are checked before any other read; an unknown flag refuses the open ([[adrs#ADR 0018]]).
 
 </rule>
 
@@ -205,7 +205,7 @@ redb may repair its allocator state after an unclean shutdown, and the time this
 
 ## Cascade delete
 
-Deleting a statement deletes, in the same transaction, every statement that annotates it, transitively; IDs are never reused ([[adr:0006]]).
+Deleting a statement deletes, in the same transaction, every statement that annotates it, transitively; IDs are never reused ([[adrs#ADR 0006]]).
 
 - depends_on:: [[01-data-model#Annotations]] {strength: hard}
 - depends_on:: [[08-hyperedges#Incidence index]] {strength: hard}
@@ -252,7 +252,7 @@ Breadth-first over subjects, using the SPO ordering prefix and the `props` recor
 
 ### References from the object position
 
-A statement whose object is X (`(:note, :about, stmt#42)`) is not an annotation and is not deleted by rule `tx-cascade-annotations`; it blocks the delete unless it is `DETACH` ([[adr:0036]]).
+A statement whose object is X (`(:note, :about, stmt#42)`) is not an annotation and is not deleted by rule `tx-cascade-annotations`; it blocks the delete unless it is `DETACH` ([[adrs#ADR 0036]]).
 
 `DETACH` deletes the referring statement too, as for hyperedge roles, so dangling object IDs are never created.
 

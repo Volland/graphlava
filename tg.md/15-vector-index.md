@@ -8,8 +8,8 @@ specs: ["adr:0013", "adr:0002", "adr:0018", "adr:0030"]
 
 A scope-aware vector index in the same file: exact search over small candidate sets, IVF lists with RaBitQ codes over large ones, for nodes, statements and hyperedges, as an IR operator in SPARQL and Datalog. Arrives in v1.
 
-- follows_from:: [[adr:0013]]
-- follows_from:: [[adr:0030]]
+- follows_from:: [[adrs#ADR 0013]]
+- follows_from:: [[adrs#ADR 0030]]
 - depends_on:: [[05-storage-trait#Trait API]] {strength: hard}
 - depends_on:: [[10-ir#Operators]] {strength: hard}
 - introduced_by:: [[18-roadmap#v1]]
@@ -33,7 +33,7 @@ Computing embeddings. Callers supply vectors; graphlava stores and searches them
 
 ## Search modes
 
-Each search runs in one of two modes, chosen per query by the planner from the size of the candidate set ([[adr:0030]]). Small scopes are searched exactly; large ones through the IVF lists.
+Each search runs in one of two modes, chosen per query by the planner from the size of the candidate set ([[adrs#ADR 0030]]). Small scopes are searched exactly; large ones through the IVF lists.
 
 - depends_on:: [[09-graphs#Scope expansion]] {strength: hard}
 - depends_on:: [[14-planner-execution#Statistics]] {strength: soft}
@@ -173,7 +173,7 @@ A crash during training, retraining or a split leaves the active model version i
 
 Distance kernels and RaBitQ estimation use the executor's SIMD dispatch ([[14-planner-execution#Vectorized execution]]): AVX2 on x86-64, NEON on arm64, scalar fallback.
 
-`f32` and `f16` are stored little-endian ([[adr:0018]]). On mobile the raw vectors may be stored as `int8` with a per-vector scale to cut size by half again.
+`f32` and `f16` are stored little-endian ([[adrs#ADR 0018]]). On mobile the raw vectors may be stored as `int8` with a per-vector scale to cut size by half again.
 
 ## Test plan
 

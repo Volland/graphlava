@@ -9,9 +9,9 @@ specs: ["adr:0009", "adr:0013", "adr:0014", "adr:0008", "adr:0005", "adr:0029"]
 
 The Datalog surface and engine: Nemo-compatible syntax, standalone queries and SPARQL embedding, stratification, on-demand evaluation with magic sets, and budgeted incremental maintenance of materialised rules.
 
-- follows_from:: [[adr:0009]]
-- follows_from:: [[adr:0013]]
-- follows_from:: [[adr:0014]]
+- follows_from:: [[adrs#ADR 0009]]
+- follows_from:: [[adrs#ADR 0013]]
+- follows_from:: [[adrs#ADR 0014]]
 - depends_on:: [[10-ir#Operators]] {strength: hard}
 
 ## Purpose
@@ -82,7 +82,7 @@ ancestor(?x, ?z) :- ancestor(?x, ?y), :parent(?y, ?z) .
 
 Datalog is a standalone query language in v0, not only reachable through SPARQL. Programs, queries and rule definitions are submitted directly and run on the same IR, planner and transaction API.
 
-- follows_from:: [[adr:0014]]
+- follows_from:: [[adrs#ADR 0014]]
 - depends_on:: [[16-api#Rust API]] {strength: hard}
 
 <rule id="dl-standalone-entry" strength="must">
@@ -121,7 +121,7 @@ Facts in a Datalog program can be asserted into base data, not only into derived
 
 <rule id="dl-write-base" strength="should">
 
-A fact or rule head whose predicate is a store predicate (`triple(…)` or `:p(…)`) and that is marked as an assertion inserts base statements in a write transaction. Base writes are ordinary statements with IDs, unlike derived facts ([[adr:0009]]); the marking is the `@assert` directive ([[adr:0040]]). Programs accept Nemo `@output` and a `?- goal.` shorthand that compiles to it.
+A fact or rule head whose predicate is a store predicate (`triple(…)` or `:p(…)`) and that is marked as an assertion inserts base statements in a write transaction. Base writes are ordinary statements with IDs, unlike derived facts ([[adrs#ADR 0009]]); the marking is the `@assert` directive ([[adrs#ADR 0040]]). Programs accept Nemo `@output` and a `?- goal.` shorthand that compiles to it.
 
 </rule>
 
@@ -165,7 +165,7 @@ The oxilite stratifier is the starting point; its output (strata as lists of rul
 
 The default mode. A rule set is evaluated per query, starting from the query's bound arguments through the magic-sets rewrite, and run to a fixpoint with semi-naive evaluation.
 
-- follows_from:: [[adr:0009]]
+- follows_from:: [[adrs#ADR 0009]]
 
 <rule id="dl-default-on-demand" strength="must">
 
@@ -197,13 +197,13 @@ Complexity: semi-naive evaluation does O(total derivations) work per stratum; ma
 
 How `@materialized` predicates are kept current inside the writer transaction: which predicates qualify, counting for non-recursive rules, Backward/Forward with a budget for recursive ones, and the stale fallback.
 
-- follows_from:: [[adr:0009]]
-- follows_from:: [[adr:0029]]
+- follows_from:: [[adrs#ADR 0009]]
+- follows_from:: [[adrs#ADR 0029]]
 - depends_on:: [[06-transactions-durability#Group commit]] {strength: soft}
 
 <rule id="dl-mat-stable-only" strength="must">
 
-`@materialized` is accepted only if every body predicate is stable: a node-valued edge predicate whose measured overwrite rate is under a configured threshold. Inline properties are never stable ([[adr:0005]]). Otherwise declaration fails with the name of the hot predicate, unless the annotation is `@materialized(force)`.
+`@materialized` is accepted only if every body predicate is stable: a node-valued edge predicate whose measured overwrite rate is under a configured threshold. Inline properties are never stable ([[adrs#ADR 0005]]). Otherwise declaration fails with the name of the hot predicate, unless the annotation is `@materialized(force)`.
 
 </rule>
 
@@ -215,7 +215,7 @@ Non-recursive materialised rules are maintained by counting (Gupta, Mumick, Subr
 
 <rule id="dl-mat-bf" strength="must">
 
-Recursive materialised rules are maintained by the Backward/Forward algorithm (Motik, Nenov, Piro, Horrocks, "Incremental update of Datalog materialisation: the Backward/Forward algorithm", AAAI 2015). For each derived fact that a deletion may invalidate, a backward search over the remaining facts looks for another derivation before the fact is deleted; only facts without one are deleted and propagated forward. New derivations are inserted semi-naively. Unlike DRed (delete and re-derive), it does not over-delete, which keeps maintenance within the budget of `dl-mat-budget` far more often ([[adr:0029]]).
+Recursive materialised rules are maintained by the Backward/Forward algorithm (Motik, Nenov, Piro, Horrocks, "Incremental update of Datalog materialisation: the Backward/Forward algorithm", AAAI 2015). For each derived fact that a deletion may invalidate, a backward search over the remaining facts looks for another derivation before the fact is deleted; only facts without one are deleted and propagated forward. New derivations are inserted semi-naively. Unlike DRed (delete and re-derive), it does not over-delete, which keeps maintenance within the budget of `dl-mat-budget` far more often ([[adrs#ADR 0029]]).
 
 </rule>
 
@@ -227,7 +227,7 @@ Each transaction has a budget on derived facts touched by maintenance. When a ru
 
 <rule id="dl-mat-derived-table" strength="must">
 
-Derived facts live in a separate derived table, never in the base orderings. They have no statement ID until something annotates them, at which point they get one lazily ([[adr:0009]]).
+Derived facts live in a separate derived table, never in the base orderings. They have no statement ID until something annotates them, at which point they get one lazily ([[adrs#ADR 0009]]).
 
 </rule>
 

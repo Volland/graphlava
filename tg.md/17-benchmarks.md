@@ -19,7 +19,7 @@ The agent-memory mix used below is: 60% point lookups (node properties, statemen
 
 ## Engine bake-off
 
-Gates v0. redb is the chosen engine ([[adr:0002]]); libmdbx and Sanakirja run the same harness as reference points behind a minimal `Storage` trait, with the real key layout.
+Gates v0. redb is the chosen engine ([[adrs#ADR 0002]]); libmdbx and Sanakirja run the same harness as reference points behind a minimal `Storage` trait, with the real key layout.
 
 - cites:: [[05-storage-trait#Trait API]] {intent: usesMethodIn}
 - cites:: [[04-physical-layout#Encoding v1]] {intent: usesMethodIn}
@@ -40,7 +40,7 @@ To be measured. Reference only, not a target: redb's README reports 1.18M random
 
 ## Inline literal range scan
 
-Checks that order-preserving inline literals make numeric and date filters key-range scans ([[adr:0011]]).
+Checks that order-preserving inline literals make numeric and date filters key-range scans ([[adrs#ADR 0011]]).
 
 - cites:: [[02-id-encoding#Inline literals]] {intent: usesMethodIn}
 
@@ -60,7 +60,7 @@ Rows scanned per row returned at most 1.1 for inline integers and dates with a v
 
 ## Ordering count comparison
 
-Compares three always-on orderings plus on-demand ones against all six always on ([[adr:0015]]).
+Compares three always-on orderings plus on-demand ones against all six always on ([[adrs#ADR 0015]]).
 
 - cites:: [[14-planner-execution#On-demand orderings]] {intent: usesMethodIn}
 
@@ -74,7 +74,7 @@ Write latency p50/p99 for small transactions; file size; cyclic query latency p5
 
 <target>
 
-To be measured. The decision in [[adr:0015]] holds if the three-ordering layout writes at least 30% faster and is at least 30% smaller, while cyclic queries after on-demand builds are within 1.5x of all six; these lines are proposals.
+To be measured. The decision in [[adrs#ADR 0015]] holds if the three-ordering layout writes at least 30% faster and is at least 30% smaller, while cyclic queries after on-demand builds are within 1.5x of all six; these lines are proposals.
 
 </target>
 
@@ -147,13 +147,13 @@ Latency p50/p99 in µs per operation through each binding (Swift, Kotlin), `orde
 
 <target>
 
-Gate: suspend p99 below 500 ms at 10M statements on each reference device; the run fails at 500 ms or more ([[openspec:mobile-bindings#Mobile latency]]). Every other metric is to be measured.
+Gate: suspend p99 below 500 ms at 10M statements on each reference device; the run fails at 500 ms or more ([[binding-requirements#Mobile latency]]). Every other metric is to be measured.
 
 </target>
 
 ## Binding overhead
 
-The time a host-language binding adds to each call above the same Rust call, for Python first and then Node.js and mobile ([[adr:0042]]).
+The time a host-language binding adds to each call above the same Rust call, for Python first and then Node.js and mobile ([[adrs#ADR 0042]]).
 
 - cites:: [[16-api#Python binding]] {intent: usesMethodIn}
 - cites:: [[16-api#Node.js binding]] {intent: usesMethodIn}
@@ -182,7 +182,7 @@ To be measured: the first run on the fixed Linux x86_64 nightly runner sets the 
 
 ## Durability commit latency
 
-Commit latency for `sync`, `ordered` and `relaxed` on macOS, Linux, Windows and iOS ([[adr:0012]], [[adr:0025]]).
+Commit latency for `sync`, `ordered` and `relaxed` on macOS, Linux, Windows and iOS ([[adrs#ADR 0012]], [[adrs#ADR 0025]]).
 
 - cites:: [[06-transactions-durability#Group commit]] {intent: usesMethodIn}
 
@@ -202,7 +202,7 @@ Acknowledgment latency p50/p99 per level; commits per second; fsync calls per se
 
 ## Dictionary sweep cost
 
-Cost of the background dictionary sweep ([[adr:0016]]).
+Cost of the background dictionary sweep ([[adrs#ADR 0016]]).
 
 - cites:: [[03-dictionary#Sweep]] {intent: usesMethodIn}
 
@@ -240,7 +240,7 @@ To be measured; the target is an open question ([[open-questions#Vector recall t
 
 ## Harness and method
 
-How every benchmark here is run, so that two numbers from different days or machines can be compared. The rules apply to all sections above and below ([[adr:0020]]).
+How every benchmark here is run, so that two numbers from different days or machines can be compared. The rules apply to all sections above and below ([[adrs#ADR 0020]]).
 
 - cites:: [[19-verification#CI gates]] {intent: usesMethodIn}
 
