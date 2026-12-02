@@ -162,7 +162,9 @@ jobs:
           # npm then authenticates with the workflow's OIDC token.
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
-          flags=(--access public --tag "$NPM_TAG" --provenance)
+          # --ignore-scripts: skip `napi prepublish` (prepublishOnly), which would
+          # publish the per-target packages itself; this loop already does that.
+          flags=(--access public --tag "$NPM_TAG" --provenance --ignore-scripts)
           [ "$PUBLISH" = true ] || flags+=(--dry-run)
           for dir in npm/*/ .; do
             name=$(node -p "require('./$dir/package.json').name")
