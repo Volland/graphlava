@@ -2,6 +2,16 @@
 
 All notable changes to the graphlava crates. The project follows [Semantic Versioning](https://semver.org); until 1.0, minor versions may break the API, and until the [format freeze](tg.md/18-roadmap.md) any version may change the file format.
 
+## 0.1.0-alpha.3 (2026-12-01)
+
+Third pre-release. The engine, the C FFI and the file format are unchanged from 0.1.0-alpha.2: files written by 0.1.0-alpha.2 open in this version. The file format is still not frozen.
+
+### Python and Node.js packages
+
+- First release of the Python package [`graphlava`](https://pypi.org/project/graphlava/) on PyPI: abi3 wheels for CPython 3.10+ and free-threaded wheels for CPython 3.14t, on Linux x86_64/aarch64 (manylinux and musllinux), macOS arm64/x86_64 and Windows x86_64. Install with `pip install --pre graphlava`.
+- First release of the Node.js package [`@graphlava/node`](https://www.npmjs.com/package/@graphlava/node) on npm: prebuilt N-API addons for Linux x64/arm64 (glibc) and x64 (musl), macOS arm64/x64 and Windows x64, Node 20 or newer. Pre-releases use the `alpha` dist-tag: `npm install @graphlava/node@alpha`.
+- Both are built, tested on every target and published from the `v*` tag by `.github/workflows/publish.yml`, with npm provenance.
+
 ## 0.1.0-alpha.2 (2026-11-30)
 
 Second pre-release of `graphlava`, `graphlava-ffi` and `graphlava-cli`. **Files written by 0.1.0-alpha.1 do not open**, and the file format is still not frozen.
