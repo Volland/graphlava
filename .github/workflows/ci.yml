@@ -194,8 +194,6 @@ jobs:
         continue-on-error: true
         run: tg check
 
-  # Single required status check for the protect-main ruleset: aggregates every
-  # job above, so the ruleset doesn't need to list each matrix leg by name.
   crash:
     name: Crash harness (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
@@ -275,6 +273,8 @@ jobs:
       - run: cargo test
         working-directory: bench
 
+  # Single required status check for the protect-main ruleset: aggregates every
+  # job above, so the ruleset doesn't need to list each matrix leg by name.
   ci-ok:
     name: CI ok
     if: always()

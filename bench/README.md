@@ -174,4 +174,4 @@ meta-bench gen --statements 1000000 --out x.nq # the mix dataset as N-Quads
 
 ## Nightly runner
 
-`scripts/nightly.sh` is what the fixed runner executes: it builds with `--features tiramemsu`, fetches missing data, and runs every section above with `--runs 5 --cache cold`. `QUICK=1` runs reduced sizes. The runner must be idle, have passwordless `purge` or `drop_caches`, Java for LUBM and BSBM, and Docker for WatDiv.
+`scripts/nightly.sh` is what the fixed runner executes: it builds with `--features tiramemsu`, fetches missing data, and runs every section above with `--runs 5 --cache cold`. `QUICK=1` runs reduced sizes. `MAX_STATEMENTS=N` caps every store size at N statements, for a machine with less disk or time than the fixed runner (for example `MAX_STATEMENTS=10000000` on a laptop); results from a capped run are not baselines. The runner must be idle, have passwordless `purge` or `drop_caches`, Java for LUBM and BSBM, and Docker for WatDiv.

@@ -8,6 +8,13 @@
 //! retract the live `(s, p, *)` statements and assert the new value, so every
 //! overwrite adds a version (tiramemsu never forgets). Scoped reads go
 //! through graph membership (`graph_members`).
+//!
+//! Statistics: tiramemsu runs `PRAGMA optimize` after every commit of 1000+
+//! statements by default, which turns a 10M-statement load into repeated
+//! full `ANALYZE` passes (quadratic; it did not finish overnight). The
+//! adapter opens with automatic optimize off and runs one full `ANALYZE`
+//! (`Db::optimize`, which tiramemsu recommends after a bulk load) in
+//! `checkpoint`, which the harness calls after every bulk load.
 
 use super::{unsupported, Adapter, Dur, NodeH, OpenCfg, Quad, Scope, Session, StmtRef, Term, WOp};
 use anyhow::{anyhow, Result};
@@ -42,7 +49,7 @@ impl TiramemsuAdapter {
             Dur::Sync | Dur::Ordered => Durability::Immediate,
             Dur::Relaxed => Durability::Normal,
         };
-        let db = Db::open(dir.join("memory.db"), OpenOptions { durability, ..OpenOptions::default() })
+        let db = Db::open(dir.join("memory.db"), OpenOptions { durability, optimize_every: u64::MAX, ..OpenOptions::default() })
             .map_err(|e| anyhow!("{e}"))?;
         Ok(TiramemsuAdapter { db, dir, dur: cfg.dur })
     }
@@ -64,6 +71,7 @@ impl Adapter for TiramemsuAdapter {
                 "relaxed": "Durability::Normal (synchronous=NORMAL), per database",
             },
             "overwrite": "retract live (s,p,*) and assert: one new version per overwrite",
+            "statistics": "automatic PRAGMA optimize off (optimize_every = u64::MAX); full ANALYZE (Db::optimize) at each checkpoint, i.e. after each bulk load",
         })
     }
     fn session(&self) -> Result<Box<dyn Session + '_>> {
@@ -73,6 +81,7 @@ impl Adapter for TiramemsuAdapter {
         crate::env::path_size(&self.dir)
     }
     fn checkpoint(&self) -> Result<()> {
+        self.db.optimize().map_err(|e| anyhow!("{e}"))?;
         self.db.sync().map_err(|e| anyhow!("{e}"))
     }
 }
