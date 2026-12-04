@@ -9,9 +9,9 @@ specs: ["adr:0005", "adr:0006", "adr:0010", "adr:0015", "adr:0024", "adr:0028"]
 
 N-ary relations stored as one record plus an incidence index, exposed to queries as virtual role triples, with promotion of role edges on annotation and star-pattern collapse in the planner.
 
-- follows_from:: [[adr:0010]]
-- follows_from:: [[adr:0006]]
-- follows_from:: [[adr:0028]]
+- follows_from:: [[adrs#ADR 0010]]
+- follows_from:: [[adrs#ADR 0006]]
+- follows_from:: [[adrs#ADR 0028]]
 - depends_on:: [[01-data-model#Metagraph kinds]] {strength: hard}
 - depends_on:: [[02-id-encoding#Allocation]] {strength: hard}
 
@@ -45,7 +45,7 @@ Adding an optional role to T is allowed and rewrites no records (the missing slo
 
 ## Record format
 
-One `hedge` entry per hyperedge, keyed by its ID. Hyperedge IDs come from chunks leased per (home graph, type), so all hyperedges of a type are a small set of ID ranges ([[adr:0010]]).
+One `hedge` entry per hyperedge, keyed by its ID. Hyperedge IDs come from chunks leased per (home graph, type), so all hyperedges of a type are a small set of ID ranges ([[adrs#ADR 0010]]).
 
 | Table | Key | Value |
 | --- | --- | --- |
@@ -104,7 +104,7 @@ For every hyperedge e of type T and every non-null filler n of role r, `incidenc
 
 ### Update in place
 
-Changing one role filler keeps the hyperedge ID: the record slot is rewritten, one `incidence` key is deleted and one inserted. Annotations on e stay attached ([[adr:0006]]).
+Changing one role filler keeps the hyperedge ID: the record slot is rewritten, one `incidence` key is deleted and one inserted. Annotations on e stay attached ([[adrs#ADR 0006]]).
 
 ## Role triples
 
@@ -134,13 +134,13 @@ Annotating a role triple gives it a statement ID, in a statement chunk of the hy
 
 <rule id="he-promote" strength="must">
 
-A promoted role edge stays served from `hedge` and `incidence`; its statement ID lives in `hedge_promo` and in the `stmt` record, and it is not added to the orderings. Changing the role's filler keeps the statement ID and moves the `hedge_promo` key. No demotion ([[adr:0005]]).
+A promoted role edge stays served from `hedge` and `incidence`; its statement ID lives in `hedge_promo` and in the `stmt` record, and it is not added to the orderings. Changing the role's filler keeps the statement ID and moves the `hedge_promo` key. No demotion ([[adrs#ADR 0005]]).
 
 </rule>
 
 ## Literal attributes
 
-Role fillers are always nodes. A literal value of a hyperedge, such as a meeting's time, is an inline property of the hyperedge node `e`, stored in `props[e]` ([[adr:0028]]).
+Role fillers are always nodes. A literal value of a hyperedge, such as a meeting's time, is an inline property of the hyperedge node `e`, stored in `props[e]` ([[adrs#ADR 0028]]).
 
 <rule id="he-literal-attribute" strength="must">
 
@@ -212,4 +212,4 @@ Property tests and benchmarks for the record and index invariants.
 
 Questions this spec leaves open; each is an `OpenQuestion` in [[open-questions]].
 
-- None at present; literal fillers are resolved by [[adr:0028]] and moves by [[adr:0024]].
+- None at present; literal fillers are resolved by [[adrs#ADR 0028]] and moves by [[adrs#ADR 0024]].

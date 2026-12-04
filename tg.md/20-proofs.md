@@ -36,7 +36,7 @@ For chunked kinds the chunk number and offset are recovered exactly from the ID,
 
 ## Inline integer order
 
-The offset-binary encoding of integers in [-2^57, 2^57 − 1] round-trips, and unsigned ID order equals integer order, so `?v > c` is a key range within the integer run. Every inline literal sorts after every non-literal ID ([[adr:0021]]).
+The offset-binary encoding of integers in [-2^57, 2^57 − 1] round-trips, and unsigned ID order equals integer order, so `?v > c` is a key range within the integer run. Every inline literal sorts after every non-literal ID ([[adrs#ADR 0021]]).
 
 OpenSpec: `term-identity` / Order-preserving inline literals, scenario "Integer range filter uses value order".
 
@@ -133,9 +133,9 @@ OpenSpec: `statement-store` / Statement identity under update, scenario "Overwri
 
 ## Cascade delete
 
-A successful delete removes the statement, its annotations and (with `DETACH`) its object referrers, keeps `WF`, and leaves no dangling subject or object; without `DETACH` an outside object reference blocks it ([[adr:0036]]). Fuel never runs out.
+A successful delete removes the statement, its annotations and (with `DETACH`) its object referrers, keeps `WF`, and leaves no dangling subject or object; without `DETACH` an outside object reference blocks it ([[adrs#ADR 0036]]). Fuel never runs out.
 
-Deleting X computes a doomed set D: X, every statement annotating a member (subject position, always), and with `DETACH` every statement naming a member in object position, transitively. Without `DETACH` the delete fails and changes nothing when a statement outside D names a member of D in object position ([[adr:0036]]). A successful delete removes exactly D, keeps `WF`, removes X, and leaves no statement whose subject or object is a missing statement (`RefClosed`, which now covers both positions). The guard is necessary: a blocked delete really has an outside object reference, and removing D would leave it dangling. `DETACH` is never blocked.
+Deleting X computes a doomed set D: X, every statement annotating a member (subject position, always), and with `DETACH` every statement naming a member in object position, transitively. Without `DETACH` the delete fails and changes nothing when a statement outside D names a member of D in object position ([[adrs#ADR 0036]]). A successful delete removes exactly D, keeps `WF`, removes X, and leaves no statement whose subject or object is a missing statement (`RefClosed`, which now covers both positions). The guard is necessary: a blocked delete really has an outside object reference, and removing D would leave it dangling. `DETACH` is never blocked.
 
 The closure runs with fuel `|stmts| + 1`, and that fuel always reaches a closed set: the number of entries outside D drops on every round that adds something, and a round that adds nothing is a fixpoint. So a delete fails only on the object guard, never for fuel. This closes PO-CASCADE-FUEL (no `WF` needed).
 
@@ -268,13 +268,13 @@ redb commits are totally ordered and atomic, and a durable commit makes every ea
 
 <assumption>
 
-A binding never calls the core with a handle opened by another process: the Python binding records the opening PID and raises `ForkedHandleError` before any core call from a forked child, and never flushes or closes an inherited handle there ([[23-binding-decisions#Python detects fork instead of sharing handles]], [[adr:0042]]). The model has one owner process per file; a forked child writing through a copied handle would add a second, unmodelled writer. Checked by the fork tests of `crates/graphlava-py/tests/test_fork.py`.
+A binding never calls the core with a handle opened by another process: the Python binding records the opening PID and raises `ForkedHandleError` before any core call from a forked child, and never flushes or closes an inherited handle there ([[23-binding-decisions#Python detects fork instead of sharing handles]], [[adrs#ADR 0042]]). The model has one owner process per file; a forked child writing through a copied handle would add a second, unmodelled writer. Checked by the fork tests of `crates/graphlava-py/tests/test_fork.py`.
 
 </assumption>
 
 <assumption>
 
-No two handles to one file exist in one process: the Node binding keeps a process-global registry of canonical paths in the addon, so a second `Database.open` of an open file, from the main thread or any `worker_thread`, rejects with `LOCKED` before the core opens it, and handles cannot be posted to workers ([[23-binding-decisions#Node keeps one handle per file per process]], [[adr:0042]]). redb's OS lock does not separate threads of one process on every platform, and the model has one owner per file; two in-process handles would add a second, unmodelled writer. Checked by the worker and same-thread open tests of `bindings/node/test/single-owner.test.mjs`.
+No two handles to one file exist in one process: the Node binding keeps a process-global registry of canonical paths in the addon, so a second `Database.open` of an open file, from the main thread or any `worker_thread`, rejects with `LOCKED` before the core opens it, and handles cannot be posted to workers ([[23-binding-decisions#Node keeps one handle per file per process]], [[adrs#ADR 0042]]). redb's OS lock does not separate threads of one process on every platform, and the model has one owner per file; two in-process handles would add a second, unmodelled writer. Checked by the worker and same-thread open tests of `bindings/node/test/single-owner.test.mjs`.
 
 </assumption>
 

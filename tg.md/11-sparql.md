@@ -9,14 +9,14 @@ specs: ["adr:0014", "adr:0013", "adr:0007", "adr:0008", "adr:0004", "adr:0006", 
 
 The primary query surface of graphlava: the v0 scope, how RDF 1.2 reifiers map to statement IDs, graph semantics, the Datalog service, documented deviations and the conformance targets.
 
-- follows_from:: [[adr:0014]]
-- follows_from:: [[adr:0013]]
+- follows_from:: [[adrs#ADR 0014]]
+- follows_from:: [[adrs#ADR 0013]]
 - depends_on:: [[10-ir#Operators]] {strength: hard}
 - depends_on:: [[01-data-model#Annotations]] {strength: hard}
 
 ## Purpose
 
-SPARQL 1.2 is the first text surface ([[adr:0013]]). The parser produces an algebra tree as in the SPARQL 1.1 spec, section 18, which the compiler maps to the shared IR; nothing in this layer executes.
+SPARQL 1.2 is the first text surface ([[adrs#ADR 0013]]). The parser produces an algebra tree as in the SPARQL 1.1 spec, section 18, which the compiler maps to the shared IR; nothing in this layer executes.
 
 The parser target is a named W3C SPARQL 1.2 draft recorded in [[11-sparql#Conformance]]. Parsing can reuse an existing Rust SPARQL parser (for example `spargebra` from Oxigraph) if its RDF 1.2 support matches the pinned draft; this is checked in v0, not assumed.
 
@@ -60,19 +60,19 @@ For a pattern `<< ?s ?p ?o ~ ?r >>` the compiler emits one `Scan(triple)` that b
 
 <rule id="sparql-reifier-unique" strength="must">
 
-Because `(s,p,o)` is unique for non-multi predicates ([[adr:0004]]), a triple has one statement ID. Inserting `<< :a :p :b ~ :r2 >>` when the statement already has ID `#42` binds a blank `:r2` to `#42` and makes an IRI `:r2` an alias of `#42` ([[adr:0032]]); it fails with "reifier mismatch" only when `:r2` already names another statement. For `multi` predicates each reifier names its own statement.
+Because `(s,p,o)` is unique for non-multi predicates ([[adrs#ADR 0004]]), a triple has one statement ID. Inserting `<< :a :p :b ~ :r2 >>` when the statement already has ID `#42` binds a blank `:r2` to `#42` and makes an IRI `:r2` an alias of `#42` ([[adrs#ADR 0032]]); it fails with "reifier mismatch" only when `:r2` already names another statement. For `multi` predicates each reifier names its own statement.
 
 </rule>
 
 <rule id="sparql-reifier-iri" strength="should">
 
-Reifiers are returned to clients as IRIs of the form `<https://graphlava.org/ns/stmt/{id}>` ([[adr:0031]]). A second reifier IRI named for a triple that already has an ID becomes an alias of that ID ([[adr:0032]]). Clients may use these IRIs in later queries and updates; the parser maps them back to the ID without a dictionary lookup.
+Reifiers are returned to clients as IRIs of the form `<https://graphlava.org/ns/stmt/{id}>` ([[adrs#ADR 0031]]). A second reifier IRI named for a triple that already has an ID becomes an alias of that ID ([[adrs#ADR 0032]]). Clients may use these IRIs in later queries and updates; the parser maps them back to the ID without a dictionary lookup.
 
 </rule>
 
 <rule id="sparql-annotation-syntax" strength="must">
 
-`:a :p :b {| :confidence 0.9 |}` compiles to: insert or find `(:a, :p, :b)` with ID `r`, then insert `(r, :confidence, 0.9)`. The annotation's object is a literal, so it is stored as an inline property of `r` ([[adr:0005]]). If `(:a :p :b)` is itself an inline property, it is promoted first ([[01-data-model#Promotion]]).
+`:a :p :b {| :confidence 0.9 |}` compiles to: insert or find `(:a, :p, :b)` with ID `r`, then insert `(r, :confidence, 0.9)`. The annotation's object is a literal, so it is stored as an inline property of `r` ([[adrs#ADR 0005]]). If `(:a :p :b)` is itself an inline property, it is promoted first ([[01-data-model#Promotion]]).
 
 </rule>
 
@@ -108,8 +108,8 @@ SELECT ?who ?c WHERE {
 
 How `GRAPH`, `FROM` and `FROM NAMED` map to graph scope. The default is transitive scope over the nesting DAG; `GRAPH!` is direct membership only.
 
-- follows_from:: [[adr:0007]]
-- follows_from:: [[adr:0008]]
+- follows_from:: [[adrs#ADR 0007]]
+- follows_from:: [[adrs#ADR 0008]]
 - depends_on:: [[09-graphs#Scope expansion]] {strength: hard}
 
 | Syntax | Meaning | IR |
@@ -159,7 +159,7 @@ One row `?x = :a`. With `GRAPH! :g_agent` the result is empty. With `GRAPH ?g { 
 
 `SERVICE <meta:datalog> { … }` evaluates Datalog rules inside a SPARQL query through the shared IR. It is a local operator, never a network call, and it sees the same snapshot as the enclosing query.
 
-- follows_from:: [[adr:0014]]
+- follows_from:: [[adrs#ADR 0014]]
 - depends_on:: [[13-datalog#On-demand evaluation]] {strength: hard}
 
 This is the embedding path for Datalog inside SPARQL. Datalog is also a standalone query language with its own entry point ([[13-datalog#Standalone queries]]); both paths share one parser, IR and planner.
@@ -274,7 +274,7 @@ Deviation 5, set semantics and unique statements. Inserting an existing triple i
 
 <rule id="sparql-dev-delete-cascade" strength="must">
 
-Deviation 6, cascade. `DELETE` of a statement also deletes its annotations, transitively, unless the request carries the `KEEP ANNOTATIONS` keyword after `DELETE` ([[adr:0006]]). A delete that would remove a statement used as a hyperedge role fails unless the request uses `DELETE DETACH`.
+Deviation 6, cascade. `DELETE` of a statement also deletes its annotations, transitively, unless the request carries the `KEEP ANNOTATIONS` keyword after `DELETE` ([[adrs#ADR 0006]]). A delete that would remove a statement used as a hyperedge role fails unless the request uses `DELETE DETACH`.
 
 </rule>
 
@@ -337,7 +337,7 @@ Each deviation rule in this file has at least one own test that proves the graph
 
 </rule>
 
-The pinned target ([[adr:0038]]) is the SPARQL 1.2 Query Language W3C Working Draft of 25 June 2026 (<https://www.w3.org/TR/2026/WD-sparql12-query-20260625/>) with the SPARQL 1.1 Recommendations, tested with the `w3c/rdf-tests` suites at commit `3cbb83bd6d325bcddb1e2496037adb770a9cd769` (2026-11-23). Both are recorded in `crates/graphlava/tests/w3c/PINNED.md`; `fetch.sh` next to it downloads that commit into `target/w3c-tests/`, and the `conformance` CI job runs the runner `tests/w3c.rs` over the SPARQL 1.1 query and update suites and the SPARQL 1.2 suite in standard mode (`QueryOptions::standard()`).
+The pinned target ([[adrs#ADR 0038]]) is the SPARQL 1.2 Query Language W3C Working Draft of 25 June 2026 (<https://www.w3.org/TR/2026/WD-sparql12-query-20260625/>) with the SPARQL 1.1 Recommendations, tested with the `w3c/rdf-tests` suites at commit `3cbb83bd6d325bcddb1e2496037adb770a9cd769` (2026-11-23). Both are recorded in `crates/graphlava/tests/w3c/PINNED.md`; `fetch.sh` next to it downloads that commit into `target/w3c-tests/`, and the `conformance` CI job runs the runner `tests/w3c.rs` over the SPARQL 1.1 query and update suites and the SPARQL 1.2 suite in standard mode (`QueryOptions::standard()`).
 
 Skip-list policy: `crates/graphlava/tests/w3c/skip.txt` names every failing test with its reason (parser limits of `spargebra`, literals that storage canonicalises, the reifier deviation for triple terms, base direction). The runner fails on an unlisted failure and on a listed test that passes, so the list always equals the set of failing tests; adding to it is a reviewed change.
 

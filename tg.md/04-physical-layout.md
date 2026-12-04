@@ -9,17 +9,17 @@ specs: ["adr:0002", "adr:0004", "adr:0005", "adr:0009", "adr:0010", "adr:0015", 
 
 Every table in the database file, its key and value bytes, the key byte order, the v1 encoding on plain redb tables, the v2 block encoding, and size estimates per statement.
 
-- follows_from:: [[adr:0015]]
-- follows_from:: [[adr:0004]]
-- follows_from:: [[adr:0005]]
-- follows_from:: [[adr:0022]]
-- follows_from:: [[adr:0018]]
+- follows_from:: [[adrs#ADR 0015]]
+- follows_from:: [[adrs#ADR 0004]]
+- follows_from:: [[adrs#ADR 0005]]
+- follows_from:: [[adrs#ADR 0022]]
+- follows_from:: [[adrs#ADR 0018]]
 - depends_on:: [[02-id-encoding#Bit layout]] {strength: hard}
 - depends_on:: [[05-storage-trait#Trait API]] {strength: hard}
 
 ## Purpose
 
-This spec is the on-disk contract. Everything here is frozen at [[18-roadmap#Format freeze]] and later changes need a format version and a migration ([[adr:0018]]). Logical meaning is in [[01-data-model]].
+This spec is the on-disk contract. Everything here is frozen at [[18-roadmap#Format freeze]] and later changes need a format version and a migration ([[adrs#ADR 0018]]). Logical meaning is in [[01-data-model]].
 
 ## Tables
 
@@ -38,7 +38,7 @@ These tables exist in every database and are written by ordinary statement write
 | `props` | `node_id` 8 B | property record, variable | literal-valued statement |
 | `plist` | `(pred, node)` 16 B | — | first value of a literal predicate on a node; removed with its last value |
 | `meta` | key string | value bytes | format version, flags, counters, cursors, statistics, predicate declarations |
-| `unasserted` | `(s, p, o)` 24 B | `id: u64` | reifier of a triple that is not asserted ([[adr:0032]]) |
+| `unasserted` | `(s, p, o)` 24 B | `id: u64` | reifier of a triple that is not asserted ([[adrs#ADR 0032]]) |
 | `txclock` | `commit: u64` 8 B | unix time µs `u64` | at most once a minute, for the sweep window |
 
 <rule id="pl-base-orderings" strength="must">
@@ -61,7 +61,7 @@ Every statement that has an ID has one `stmt` record. `stmt` is the only table t
 | 3 | promoted derived fact |
 | 4 | has annotations (hint for cascade; may be stale-true, never stale-false) |
 | 5 | multi predicate |
-| 6 | unasserted ([[adr:0032]]) |
+| 6 | unasserted ([[adrs#ADR 0032]]) |
 | 7..15 | reserved, must be zero |
 
 ### Multi predicate tables
@@ -76,13 +76,13 @@ Statements on a **Multi predicate** go to separate tables whose key includes the
 
 <rule id="pl-plist" strength="must">
 
-`plist` holds `(p, n)` exactly when node n has at least one unpromoted inline property with predicate p. Overwriting a value does not touch it; it changes only when a predicate appears on or disappears from a node ([[adr:0022]]).
+`plist` holds `(p, n)` exactly when node n has at least one unpromoted inline property with predicate p. Overwriting a value does not touch it; it changes only when a predicate appears on or disappears from a node ([[adrs#ADR 0022]]).
 
 </rule>
 
 <rule id="pl-multi-separate" strength="must">
 
-A statement is in the base orderings or in the multi tables, never both, decided by its predicate's `multi` flag. A scan whose predicate is unbound reads both and merges by key prefix ([[adr:0004]]).
+A statement is in the base orderings or in the multi tables, never both, decided by its predicate's `multi` flag. A scan whose predicate is unbound reads both and merges by key prefix ([[adrs#ADR 0004]]).
 
 </rule>
 
@@ -94,7 +94,7 @@ These tables exist only after the planner or the meta-model creates them. Their 
 | --- | --- | --- | --- |
 | `pso`, `sop`, `ops` | permutation 24 B | `id: u64` | [[14-planner-execution#On-demand orderings]] |
 | `pso_m`, `sop_m`, `ops_m` | permutation + `id` 32 B | — | same, for multi predicates |
-| `propidx` | `(pred, sort_key, node, value_id)` 32 B | — | value index, [[adr:0005]], [[adr:0022]] |
+| `propidx` | `(pred, sort_key, node, value_id)` 32 B | — | value index, [[adrs#ADR 0005]], [[adrs#ADR 0022]] |
 
 <rule id="pl-ondemand-online" strength="must">
 
@@ -116,7 +116,7 @@ The `sort_key` of a `propidx` entry is a `u64` in value order. For an inline lit
 
 ### Literal predicate scans
 
-Literal-valued statements are not in the orderings. A pattern `?x :age ?v` reads the `plist` range of `:age` and then one property record per node; with a value index, a filter on `?v` reads a `propidx` range instead ([[adr:0022]]).
+Literal-valued statements are not in the orderings. A pattern `?x :age ?v` reads the `plist` range of `:age` and then one property record per node; with a value index, a filter on `?v` reads a `propidx` range instead ([[adrs#ADR 0022]]).
 
 ### Property record
 
@@ -137,7 +137,7 @@ An entry's value is an inline literal ID, a dictionary literal ID (interned or o
 
 <rule id="pl-props-spill" strength="should">
 
-A record with more than 256 entries or more than 2 KiB spills ([[adr:0034]]): the record keeps the header with the spill flag, and the entries move to `props_ext` keyed `(node, pred, value)` 24 B with no value. Both thresholds are tuned by measurement before the format freeze.
+A record with more than 256 entries or more than 2 KiB spills ([[adrs#ADR 0034]]): the record keeps the header with the spill flag, and the entries move to `props_ext` keyed `(node, pred, value)` 24 B with no value. Both thresholds are tuned by measurement before the format freeze.
 
 </rule>
 
@@ -164,7 +164,7 @@ Owned by [[09-graphs#Chunk membership]] and [[09-graphs#Extra membership]]; list
 | `graph_chunks` | `(graph, kind, chunk_no)` 24 B | — |
 | `gparent` | `(child, parent)` 16 B | — |
 | `gchild` | `(parent, child)` 16 B | — |
-| `in_star` | `(child, ancestor)` 16 B | — (a set; [[adr:0029]]) |
+| `in_star` | `(child, ancestor)` 16 B | — (a set; [[adrs#ADR 0029]]) |
 | `in_star_rev` | `(ancestor, child)` 16 B | — |
 | `gname` | name IRI ID 8 B | graph ID `u64` ([[22-implementation-decisions#Graph names]]) |
 | `gname_rev` | graph ID 8 B | name IRI ID `u64` |
@@ -189,7 +189,7 @@ Every component of a composite key is a `u64` (or `u32` where stated) written bi
 
 <rule id="pl-value-le" strength="must">
 
-Every multi-byte integer outside a key is little-endian, on every platform ([[adr:0018]]).
+Every multi-byte integer outside a key is little-endian, on every platform ([[adrs#ADR 0018]]).
 
 </rule>
 
@@ -258,7 +258,7 @@ Inserting or deleting a tuple rewrites exactly one block (two on split, two on m
 
 </rule>
 
-Decoding uses SIMD with runtime dispatch (AVX2 on x86-64, NEON on ARM64), with a scalar fallback; speed is to be measured. A block of about 8 KiB is larger than a 4 KiB page, so redb stores it across pages or in overflow; the effect on write amplification is measured in the bake-off, and the v2 block size is chosen to fit one redb page ([[adr:0035]]).
+Decoding uses SIMD with runtime dispatch (AVX2 on x86-64, NEON on ARM64), with a scalar fallback; speed is to be measured. A block of about 8 KiB is larger than a 4 KiB page, so redb stores it across pages or in overflow; the effect on write amplification is measured in the bake-off, and the v2 block size is chosen to fit one redb page ([[adrs#ADR 0035]]).
 
 ### Interaction with overwrites
 
@@ -304,7 +304,7 @@ Background work that spans transactions (on-demand table build, block rebalancin
 
 ## Platform notes
 
-The layout is identical on every platform: little-endian values, big-endian keys, no OS-specific fields ([[adr:0018]]). redb's page size and its use of mmap versus read calls are engine details, covered in [[05-storage-trait#redb adapter]] and [[07-platforms]].
+The layout is identical on every platform: little-endian values, big-endian keys, no OS-specific fields ([[adrs#ADR 0018]]). redb's page size and its use of mmap versus read calls are engine details, covered in [[05-storage-trait#redb adapter]] and [[07-platforms]].
 
 ## Test plan
 
