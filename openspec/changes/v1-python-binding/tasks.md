@@ -42,7 +42,7 @@ Builds on the Rust API with `sparql()` and `datalog()` from the archived `2026-1
 
 - [x] 5.1 Annotate every Python test with `@tg: verifies:: [[openspec:python-binding#<Requirement>#<Scenario>]] {level: …}`.
 - [x] 5.2 Add `python-binding` to the `openspec:` frontmatter of [[16-api]].
-- [ ] 5.3 Notify the `site/` session about the PyPI package.
-  - Left for the parent session.
+- [x] 5.3 Notify the `site/` session about the PyPI package.
+  - Done in the site itself (no `site/` session was running): `site/index.html` lists the 0.1.0-alpha.3 release on PyPI (`pip install --pre graphlava`).
 - [x] 5.4 Run `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test`, `pytest`, `lake build`, `formal/scripts/lean-audit.sh`, `tg check`, `tg ontology check` and `tg trace python-binding --gaps`, and close every gap they report.
   - `lake build` and `lean-audit.sh` not needed (no change under `formal/`). Remaining `tg check` findings are the `[[openspec:python-binding#…]]` edges in `tg.md/24-binding-constraints.md`, which resolve when the change is archived, plus the known `[[adr:…]]` and `pre-design.md` findings.
