@@ -12,11 +12,11 @@ Rules the five target platforms impose on graphlava that nobody here chose: file
 
 ## Purpose
 
-Linux, macOS, Windows, iOS and Android are first-class targets (handover D13). The owner-process model ([[adr:0002]]) and the portable format ([[adr:0018]]) depend on the rules below.
+Linux, macOS, Windows, iOS and Android are first-class targets (handover D13). The owner-process model ([[adrs#ADR 0002]]) and the portable format ([[adrs#ADR 0018]]) depend on the rules below.
 
 ## All platforms
 
-The on-disk format is identical everywhere: little-endian records, big-endian keys, no OS-specific fields ([[adr:0018]]).
+The on-disk format is identical everywhere: little-endian records, big-endian keys, no OS-specific fields ([[adrs#ADR 0018]]).
 
 - constrains:: [[02-id-encoding#Bit layout]] {strength: must}
 - constrains:: [[04-physical-layout#Key byte order]] {strength: must}
@@ -29,13 +29,13 @@ Apple terminates a suspended app that holds a file lock on a file in a shared ap
 
 - constrains:: [[06-transactions-durability#Group commit]] {strength: must}
 - constrains:: [[16-api#Mobile bindings]] {strength: must}
-- constrains:: [[openspec:mobile-bindings#iOS suspend and resume]] {strength: must}
-- constrains:: [[openspec:mobile-bindings#iOS extension writes]] {strength: must}
+- constrains:: [[binding-requirements#iOS suspend and resume]] {strength: must}
+- constrains:: [[binding-requirements#iOS extension writes]] {strength: must}
 - constrains:: [[23-binding-decisions#Suspend is a core operation]] {strength: must}
 
 The owner process must, on the "will resign active" or background notification, close the open batch with a flush, finish or abort the running write transaction, and release redb's file lock (drop the engine handle, keeping the database handle) when the file is in an app-group container. On return to foreground it reopens the engine handle; readers re-pin lazily ([[16-api#Mobile bindings]]).
 
-App extensions (share, widget, intents) are separate processes. They must not open the file; they reach the owner app through XPC or a shared request queue that the app drains, per [[adr:0002]].
+App extensions (share, widget, intents) are separate processes. They must not open the file; they reach the owner app through XPC or a shared request queue that the app drains, per [[adrs#ADR 0002]].
 
 Durable sync on Apple platforms needs `F_FULLFSYNC`; plain `fsync` does not flush the drive cache. Whether redb issues `F_FULLFSYNC` for `Durability::Immediate` is verified in the engine spike.
 
@@ -52,8 +52,8 @@ Background execution time on iOS is short (a few seconds after backgrounding, pe
 Android devices ship with 4 KB or 16 KB memory pages, and from 2025 Google Play requires native libraries to support 16 KB pages. Apps run in one process by default and may be killed in the background without warning.
 
 - constrains:: [[16-api#Mobile bindings]] {strength: must}
-- constrains:: [[openspec:mobile-bindings#Android background and kill safety]] {strength: must}
-- constrains:: [[openspec:mobile-bindings#Mobile native packaging]] {strength: must}
+- constrains:: [[binding-requirements#Android background and kill safety]] {strength: must}
+- constrains:: [[binding-requirements#Mobile native packaging]] {strength: must}
 
 Native libraries are built with the NDK and linked with 16 KB-aligned ELF segments. redb is pure Rust, so no C toolchain is needed beyond the NDK linker.
 
@@ -77,7 +77,7 @@ macOS shares Apple's sync rules: `fsync` does not flush the drive cache, `F_FULL
 
 - constrains:: [[06-transactions-durability#Durability levels]] {strength: must}
 
-`sync` and the flush that closes an `ordered` batch must reach stable storage, which on macOS means `F_FULLFSYNC` or equivalent. `F_BARRIERFSYNC` is not used in v0 ([[adr:0012]]).
+`sync` and the flush that closes an `ordered` batch must reach stable storage, which on macOS means `F_FULLFSYNC` or equivalent. `F_BARRIERFSYNC` is not used in v0 ([[adrs#ADR 0012]]).
 
 ## Linux
 

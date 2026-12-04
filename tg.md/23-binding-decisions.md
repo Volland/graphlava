@@ -5,7 +5,7 @@ specs: ["adr:0002", "adr:0011", "adr:0026", "adr:0042"]
 ---
 # Binding decisions
 
-Decisions the host-language bindings make within [[adr:0042]]: each section gives the choice, the rejected alternatives and the reasons.
+Decisions the host-language bindings make within [[adrs#ADR 0042]]: each section gives the choice, the rejected alternatives and the reasons.
 
 The Python decisions come from the `v1-python-binding` change (design D1–D5); later bindings add their own sections here.
 
@@ -13,7 +13,7 @@ The Python decisions come from the `v1-python-binding` change (design D1–D5); 
 
 `crates/graphlava-py` depends on `graphlava` as a Rust crate and builds with maturin as an abi3-py310 extension, plus a version-specific free-threaded 3.14t build.
 
-- motivated_by:: [[adr:0042]] {weight: primary}
+- motivated_by:: [[adrs#ADR 0042]] {weight: primary}
 - motivated_by:: [[24-binding-constraints#CPython stable ABI]]
 - cites:: [[16-api#Rust API]] {intent: usesMethodIn}
 
@@ -58,8 +58,8 @@ An asyncio API in v1: an asyncio facade can wrap the threaded API later without 
 
 `with db.write(...)` enforces the Rust time limit unchanged (default 100 ms). Documentation and examples lead with `db.submit(...)` and compare-and-set, and `WriteTimeoutError` names `submit` in its message.
 
-- motivated_by:: [[adr:0026]] {weight: primary}
-- motivated_by:: [[adr:0042]]
+- motivated_by:: [[adrs#ADR 0026]] {weight: primary}
+- motivated_by:: [[adrs#ADR 0042]]
 - cites:: [[16-api#^api-write-in-process]] {intent: usesConclusionsFrom}
 
 <option id="py-longer-limit" outcome="rejected">
@@ -72,7 +72,7 @@ A longer limit for Python: a slow callback would hold the single writer and stal
 
 IDs are unsigned 64-bit `int`s (the `Id` subclass of `int` marks an ID in object position). Integers inside ±2^57 go inline; larger integers become dictionary `xsd:integer` literals and come back as equal `int`s.
 
-- motivated_by:: [[adr:0011]] {weight: primary}
+- motivated_by:: [[adrs#ADR 0011]] {weight: primary}
 - cites:: [[02-id-encoding#Bit layout]] {intent: usesConclusionsFrom}
 
 <option id="py-truncate-i64" outcome="rejected">
@@ -85,7 +85,7 @@ Truncating to i64: it would silently lose `2**70` and turn tagged IDs negative.
 
 A handle records the PID that opened it, and any call from another PID raises `ForkedHandleError` before it touches the file. Objects inherited by a forked child are never flushed or closed there.
 
-- motivated_by:: [[adr:0002]] {weight: primary}
+- motivated_by:: [[adrs#ADR 0002]] {weight: primary}
 - cites:: [[16-api#^api-single-owner]] {intent: usesConclusionsFrom}
 
 <option id="py-reopen-in-child" outcome="rejected">
@@ -102,10 +102,10 @@ An `os.register_at_fork` hook that closes the parent's handle: it breaks the par
 
 ## Node runs database work on its own threads
 
-The Node decisions come from the `v1-node-binding` change (design D2–D5; D1, napi-rs over the Rust API, is [[adr:0042]]). Every call that can do I/O, run a query or wait on a commit returns a Promise and runs off the event loop.
+The Node decisions come from the `v1-node-binding` change (design D2–D5; D1, napi-rs over the Rust API, is [[adrs#ADR 0042]]). Every call that can do I/O, run a query or wait on a commit returns a Promise and runs off the event loop.
 
 - motivated_by:: [[24-binding-constraints#Node.js event loop]] {weight: primary}
-- motivated_by:: [[adr:0042]]
+- motivated_by:: [[adrs#ADR 0042]]
 - cites:: [[16-api#^api-no-async-required]] {intent: usesConclusionsFrom}
 
 Reads, queries and `open` run on a read pool sized from the available parallelism. One-shot requests (`submit`, `sparqlUpdate`, `datalogUpdate`) run on a commit pool, so concurrent `ordered` requests wait for one group commit together while the core's writer token orders them; an interactive `WriteTxn` and `admin()` run in call order on one writer thread per database. Blocking variants exist only under `@graphlava/node/sync`.
@@ -134,7 +134,7 @@ The interactive writer time limit (default 100 ms) starts when `write()` resolve
 
 At the deadline the writer thread aborts the transaction and serves queued requests. `await using` aborts on scope exit without `commit()`, and `WRITE_TIMEOUT` names `submit`.
 
-- motivated_by:: [[adr:0026]] {weight: primary}
+- motivated_by:: [[adrs#ADR 0026]] {weight: primary}
 - motivated_by:: [[24-binding-constraints#Explicit resource management]]
 - cites:: [[16-api#^api-write-in-process]] {intent: usesConclusionsFrom}
 
@@ -172,7 +172,7 @@ A process-global registry of canonical paths in the addon makes a second `open` 
 Handles are marked uncloneable, and a collected handle flushes its batch and releases the lock in its finalizer.
 
 - motivated_by:: [[24-binding-constraints#Node worker threads]] {weight: primary}
-- motivated_by:: [[adr:0002]]
+- motivated_by:: [[adrs#ADR 0002]]
 - cites:: [[16-api#^api-single-owner]] {intent: usesConclusionsFrom}
 
 <option id="node-shared-handle" outcome="deferred">
@@ -227,9 +227,9 @@ A synchronous API: it blocks the main thread and causes ANRs on Android.
 
 ## iOS extensions write through XPC or a journal
 
-`ExtensionClient` uses XPC when it holds the running app's endpoint, else a per-extension journal applied exactly once on the owner's next open ([[adr:0043]]).
+`ExtensionClient` uses XPC when it holds the running app's endpoint, else a per-extension journal applied exactly once on the owner's next open ([[adrs#ADR 0043]]).
 
-- motivated_by:: [[adr:0043]] {weight: primary}
+- motivated_by:: [[adrs#ADR 0043]] {weight: primary}
 - motivated_by:: [[07-platforms#iOS]]
 - motivated_by:: [[24-binding-constraints#App extension limits]]
 - cites:: [[16-api#^api-ios-extension-ipc]] {intent: usesConclusionsFrom}
@@ -250,7 +250,7 @@ Fail the write: extensions lose data.
 
 Swift uses `UInt64` IDs and a `GraphLavaError` enum; Kotlin uses `ULong` IDs and a sealed `GraphLavaException` hierarchy. Both map one-to-one from `graphlava_status` codes.
 
-- motivated_by:: [[adr:0042]] {weight: primary}
+- motivated_by:: [[adrs#ADR 0042]] {weight: primary}
 - cites:: [[02-id-encoding#Bit layout]] {intent: usesConclusionsFrom}
 
 <option id="mobile-signed-ids" outcome="rejected">

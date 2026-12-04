@@ -8,9 +8,9 @@ specs: ["adr:0003", "adr:0005", "adr:0009", "adr:0010", "adr:0013", "adr:0015", 
 
 How a query in the shared IR becomes a physical plan and runs: statistics, cost model, join selection, Leapfrog Triejoin, vectorized batches, late materialization, plan cache and on-demand orderings.
 
-- follows_from:: [[adr:0015]]
-- follows_from:: [[adr:0027]]
-- follows_from:: [[adr:0003]]
+- follows_from:: [[adrs#ADR 0015]]
+- follows_from:: [[adrs#ADR 0027]]
+- follows_from:: [[adrs#ADR 0003]]
 - depends_on:: [[10-ir#Operators]] {strength: hard}
 - depends_on:: [[04-physical-layout#Tables]] {strength: hard}
 - introduced_by:: [[18-roadmap#v0]]
@@ -31,7 +31,7 @@ Adaptive re-optimisation during execution, parallel intra-query execution and a 
 
 Statistics the planner reads to estimate cardinalities and choose plans. All are kept in the `meta` table, updated incrementally at commit, and rebuilt by a background pass when drift exceeds a threshold.
 
-- follows_from:: [[adr:0009]]
+- follows_from:: [[adrs#ADR 0009]]
 - depends_on:: [[09-graphs#Chunk membership]] {strength: soft}
 - depends_on:: [[08-hyperedges#Record format]] {strength: soft}
 
@@ -69,9 +69,9 @@ The background pass costs one scan of SPO, O(N) in statements; its runtime at 10
 
 How the planner picks a join algorithm and a scope plan for each IR conjunction. Selective acyclic joins use index nested loops, large ones merge or hash joins, cyclic ones Leapfrog Triejoin; scopes pick one of three plans.
 
-- follows_from:: [[adr:0003]]
-- follows_from:: [[adr:0007]]
-- follows_from:: [[adr:0027]]
+- follows_from:: [[adrs#ADR 0003]]
+- follows_from:: [[adrs#ADR 0007]]
+- follows_from:: [[adrs#ADR 0027]]
 - depends_on:: [[09-graphs#Scope expansion]] {strength: hard}
 - measured_by:: [[17-benchmarks#Engine bake-off]]
 
@@ -101,7 +101,7 @@ A pattern with an unbound predicate reads both the orderings and the inline prop
 
 ### Index nested-loop join
 
-The default join of an agent-memory traversal: each outer row binds a key prefix and probes an ordering by `seek`, so the cost follows the frontier, not the inner relation ([[adr:0027]]).
+The default join of an agent-memory traversal: each outer row binds a key prefix and probes an ordering by `seek`, so the cost follows the frontier, not the inner relation ([[adrs#ADR 0027]]).
 
 <rule id="plan-inlj" strength="must">
 
@@ -127,7 +127,7 @@ Scan SPO prefix `(:alice, :knows)` for 40 values of `?x`, sorted. For each, seek
 
 ## Path evaluation
 
-How the `Path` operator runs. Paths with a bound end are reachability searches, so they use a dedicated frontier kernel instead of a general fixpoint ([[adr:0027]]).
+How the `Path` operator runs. Paths with a bound end are reachability searches, so they use a dedicated frontier kernel instead of a general fixpoint ([[adrs#ADR 0027]]).
 
 <rule id="plan-path-bfs" strength="must">
 
@@ -139,7 +139,7 @@ A `Path` with a bound start or end runs a breadth-first search: each level is on
 
 Worst-case optimal join for cyclic patterns (Veldhuizen, ICDT 2014), run over trie iterators built on the orderings. Each join variable is intersected across all relations that mention it.
 
-- follows_from:: [[adr:0015]]
+- follows_from:: [[adrs#ADR 0015]]
 - depends_on:: [[04-physical-layout#Key byte order]] {strength: hard}
 - measured_by:: [[17-benchmarks#Ordering count comparison]]
 
@@ -234,8 +234,8 @@ A cached plan is invalidated when an ordering or value index is created or dropp
 
 PSO, SOP and OPS exist only when the planner or the meta-model asks for them. They are built online and can be dropped.
 
-- follows_from:: [[adr:0015]]
-- follows_from:: [[adr:0005]]
+- follows_from:: [[adrs#ADR 0015]]
+- follows_from:: [[adrs#ADR 0005]]
 - depends_on:: [[05-storage-trait#Trait API]] {strength: hard}
 - measured_by:: [[17-benchmarks#Ordering count comparison]]
 

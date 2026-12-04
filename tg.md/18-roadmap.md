@@ -5,9 +5,9 @@ specs: ["adr:0013", "adr:0014", "adr:0018", "adr:0002", "adr:0009", "adr:0015", 
 ---
 # Roadmap
 
-Milestones from the engine bake-off spike to v2, in the build order of [[adr:0013]]: core plus Datalog and SPARQL 1.2 first, Cypher and vectors next, compression and partition automation last.
+Milestones from the engine bake-off spike to v2, in the build order of [[adrs#ADR 0013]]: core plus Datalog and SPARQL 1.2 first, Cypher and vectors next, compression and partition automation last.
 
-- cites:: [[adr:0013]] {intent: usesConclusionsFrom}
+- cites:: [[adrs#ADR 0013]] {intent: usesConclusionsFrom}
 
 Each milestone is a `Change` node; requirements point at the milestone that brings them in with `introduced_by`. A milestone is done when its requirements are implemented and verified (`tg trace`) and its benchmarks have run.
 
@@ -17,13 +17,13 @@ Measurement-only work that gates v0: the bake-off harness behind a minimal `Stor
 
 - cites:: [[17-benchmarks#Engine bake-off]] {intent: usesMethodIn}
 
-Deliverables: `spikes/bakeoff/` with redb, libmdbx and Sanakirja adapters, the dataset generator, the agent-memory mix, and a results report. Exit: [[17-benchmarks#Engine bake-off]] and [[17-benchmarks#Ordering count comparison]] have run at 10M statements, and the redb choice ([[adr:0002]]) is confirmed or reopened. The spike also answers, in its first week, three engine facts the design rests on: redb's repair time after an unclean shutdown at 10M and 100M statements ([[resolved-questions#Crash repair time on large files]]); bytes written per one-statement request with one engine transaction per request and per batch ([[adr:0025]]); and whether redb allows a savepoint in a transaction that has already written.
+Deliverables: `spikes/bakeoff/` with redb, libmdbx and Sanakirja adapters, the dataset generator, the agent-memory mix, and a results report. Exit: [[17-benchmarks#Engine bake-off]] and [[17-benchmarks#Ordering count comparison]] have run at 10M statements, and the redb choice ([[adrs#ADR 0002]]) is confirmed or reopened. The spike also answers, in its first week, three engine facts the design rests on: redb's repair time after an unclean shutdown at 10M and 100M statements ([[resolved-questions#Crash repair time on large files]]); bytes written per one-statement request with one engine transaction per request and per batch ([[adrs#ADR 0025]]); and whether redb allows a savepoint in a transaction that has already written.
 
 ## v0
 
 The embeddable core: storage, data model, graphs, hyperedges, the Datalog IR, and two standalone query surfaces, SPARQL 1.2 and Datalog. Rust API and C FFI.
 
-- cites:: [[adr:0014]] {intent: usesConclusionsFrom}
+- cites:: [[adrs#ADR 0014]] {intent: usesConclusionsFrom}
 
 | Area | Scope | Spec |
 | --- | --- | --- |
@@ -45,7 +45,7 @@ Exit: all v0 requirements implemented and verified; W3C SPARQL 1.1 suite passing
 
 Second surfaces and built-ins: Cypher subset, materialized rules, vector index, server crate, remote SERVICE, mobile bindings.
 
-- cites:: [[adr:0009]] {intent: usesConclusionsFrom}
+- cites:: [[adrs#ADR 0009]] {intent: usesConclusionsFrom}
 
 | Area | Scope | Spec |
 | --- | --- | --- |
@@ -55,8 +55,8 @@ Second surfaces and built-ins: Cypher subset, materialized rules, vector index, 
 | Server | `graphlava-server`: SPARQL Protocol, Datalog endpoint, local IPC socket | [[16-api#Server crate]] |
 | Federation | remote `SERVICE` via HTTP resolver | [[11-sparql#Datalog service]] |
 | Mobile | Swift and Kotlin bindings, suspend/resume, iOS extension IPC | [[16-api#Mobile bindings]] |
-| Python | `graphlava` PyPI package: PyO3 extension, abi3 and 3.14t wheels for 5 targets, GIL released in core calls ([[adr:0042]]) | [[16-api#Python binding]] |
-| Node.js | `@graphlava/node` npm package: napi-rs extension, promise API on a dedicated pool ([[adr:0042]]) | [[16-api#Node.js binding]] |
+| Python | `graphlava` PyPI package: PyO3 extension, abi3 and 3.14t wheels for 5 targets, GIL released in core calls ([[adrs#ADR 0042]]) | [[16-api#Python binding]] |
+| Node.js | `@graphlava/node` npm package: napi-rs extension, promise API on a dedicated pool ([[adrs#ADR 0042]]) | [[16-api#Node.js binding]] |
 | Binding conformance | shared language-neutral corpus `bindings/conformance/`, run by Rust and every binding | [[16-api#Python binding]] |
 
 Exit: [[17-benchmarks#Mobile]], [[17-benchmarks#Datalog versus Nemo]], [[17-benchmarks#Vector search recall and latency]], [[17-benchmarks#Versus tiramemsu]], [[17-benchmarks#Versus SQLite and Turso]] and [[17-benchmarks#Binding overhead]] run.
@@ -65,7 +65,7 @@ Exit: [[17-benchmarks#Mobile]], [[17-benchmarks#Datalog versus Nemo]], [[17-benc
 
 Performance work that does not change the data model: block-compressed encoding with SIMD decode, automatic partitioned graphs, hyperedge star-pattern collapse.
 
-- cites:: [[adr:0003]] {intent: usesConclusionsFrom}
+- cites:: [[adrs#ADR 0003]] {intent: usesConclusionsFrom}
 
 | Area | Scope | Spec |
 | --- | --- | --- |
@@ -74,13 +74,13 @@ Performance work that does not change the data model: block-compressed encoding 
 | Hyperedges | star-pattern collapse into a single hyperedge relation scan | [[08-hyperedges#Star-pattern collapse]] |
 | Platforms | hardening from v1 mobile and Windows results | [[07-platforms#iOS]] |
 
-The v2 encoding is a new feature flag in the file ([[adr:0018]]); v1-encoded files stay readable and are migrated on request.
+The v2 encoding is a new feature flag in the file ([[adrs#ADR 0018]]); v1-encoded files stay readable and are migrated on request.
 
 ## Format freeze
 
-The point after which the on-disk format changes only with a version bump, a feature flag and a migration ([[adr:0018]]). Happens at the end of v0, before any user data is kept.
+The point after which the on-disk format changes only with a version bump, a feature flag and a migration ([[adrs#ADR 0018]]). Happens at the end of v0, before any user data is kept.
 
-- cites:: [[adr:0018]] {intent: usesConclusionsFrom}
+- cites:: [[adrs#ADR 0018]] {intent: usesConclusionsFrom}
 
 Frozen at v0: the ID layout and tag table ([[02-id-encoding#Bit layout]]), inline literal encodings and canonical forms ([[02-id-encoding#Canonical forms]]), table names and key layouts of the v1 encoding ([[04-physical-layout#Tables]]), the `meta` format-version record and feature-flag set. Not frozen: statistics formats, plan cache, anything rebuilt on open.
 

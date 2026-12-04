@@ -15,7 +15,7 @@ graphlava is an embedded, mutable, current-state-only metagraph database in Rust
 
 ## Purpose
 
-This file is the entry point to the specifications: what graphlava is for, what it is not, how its layers fit, and where each layer is specified. The project is named graphlava ([[adr:0031]]); older records use its working name, `meta-core`.
+This file is the entry point to the specifications: what graphlava is for, what it is not, how its layers fit, and where each layer is specified. The project is named graphlava ([[adrs#ADR 0031]]); older records use its working name, `meta-core`.
 
 The glossary lives in `CONTEXT.md` at the repository root. Terms in **bold** below (Statement, Graph, Hyperedge, Inline property, Promotion, Chunk, Scope, Derived fact, Owner process, Durability level, Multi predicate, Functional predicate, Owned literal, Batch, Write request, Partitioned graph) have the meaning given there and nowhere else.
 
@@ -45,7 +45,7 @@ Time travel, audit history and bitemporality. That is the job of the sibling pro
 
 <non-goal>
 
-Several OS processes opening one file at once. One **Owner process** holds the file; other processes go through IPC or the server crate ([[adr:0002]]).
+Several OS processes opening one file at once. One **Owner process** holds the file; other processes go through IPC or the server crate ([[adrs#ADR 0002]]).
 
 </non-goal>
 
@@ -115,7 +115,7 @@ It interns new terms, routes each statement by object kind (literal to an inline
 
 ## Spec map
 
-Each file below specifies one layer; v0 files are written to byte and algorithm depth, v1 and v2 files to interface depth ([[adr:0013]]).
+Each file below specifies one layer; v0 files are written to byte and algorithm depth, v1 and v2 files to interface depth ([[adrs#ADR 0013]]).
 
 | File | Layer | Depth |
 | --- | --- | --- |

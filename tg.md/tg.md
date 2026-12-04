@@ -31,3 +31,5 @@ This directory defines the high-level concepts, business logic and architecture 
 - [[24-binding-constraints]] — packaging and interpreter rules the bindings must respect
 - [[open-questions]] — undecided design questions with options and recommendations
 - [[resolved-questions]] — questions answered by ADRs
+- [[adrs]] — one section per ADR in docs/adr/, the link target for decisions (`[[adrs#ADR NNNN]]`)
+- [[binding-requirements]] — index of the requirements in the open binding OpenSpec changes

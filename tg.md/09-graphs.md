@@ -9,12 +9,12 @@ specs: ["adr:0003", "adr:0007", "adr:0008", "adr:0010", "adr:0017", "adr:0024", 
 
 Graphs as nodes: membership through ID chunks and extra memberships, transitive scope over a nesting DAG, scope expansion in the planner, partitioned graphs, graph drop and per-graph statistics.
 
-- follows_from:: [[adr:0003]]
-- follows_from:: [[adr:0007]]
-- follows_from:: [[adr:0008]]
-- follows_from:: [[adr:0017]]
-- follows_from:: [[adr:0024]]
-- follows_from:: [[adr:0029]]
+- follows_from:: [[adrs#ADR 0003]]
+- follows_from:: [[adrs#ADR 0007]]
+- follows_from:: [[adrs#ADR 0008]]
+- follows_from:: [[adrs#ADR 0017]]
+- follows_from:: [[adrs#ADR 0024]]
+- follows_from:: [[adrs#ADR 0029]]
 - depends_on:: [[02-id-encoding#Allocation]] {strength: hard}
 
 ## Purpose
@@ -23,7 +23,7 @@ Agent memory has many small graphs (episodes, documents) and a few large ones (a
 
 ## Chunk membership
 
-Every statement and hyperedge has one home graph, fixed by the chunk its ID was allocated from. Primary membership costs zero bytes per item ([[adr:0010]]).
+Every statement and hyperedge has one home graph, fixed by the chunk its ID was allocated from. Primary membership costs zero bytes per item ([[adrs#ADR 0010]]).
 
 | Table | Key | Value |
 | --- | --- | --- |
@@ -66,7 +66,7 @@ An item can belong to graphs other than its home graph. Each extra membership is
 
 <rule id="gr-membership-virtual" strength="must">
 
-`(X, :in, g)` is a virtual triple: true when g is X's home graph and `gmem(g, X)` is not a `moved` tombstone, or when `gmem(g, X)` is an extra membership. It has no statement ID until annotated ([[adr:0017]]).
+`(X, :in, g)` is a virtual triple: true when g is X's home graph and `gmem(g, X)` is not a `moved` tombstone, or when `gmem(g, X)` is an extra membership. It has no statement ID until annotated ([[adrs#ADR 0017]]).
 
 </rule>
 
@@ -78,7 +78,7 @@ Annotating a membership allocates a statement ID in a statement chunk of X's hom
 
 ## Membership operations
 
-How inserts, deletes and moves act on an item that can be in several graphs: one statement, many memberships, dataset semantics for every graph clause ([[adr:0024]]).
+How inserts, deletes and moves act on an item that can be in several graphs: one statement, many memberships, dataset semantics for every graph clause ([[adrs#ADR 0024]]).
 
 <rule id="gr-insert-existing" strength="must">
 
@@ -102,7 +102,7 @@ Per-graph provenance (which episode asserted a fact, with what confidence) is wr
 
 ## Scope expansion
 
-`GRAPH :g { P }` matches items in g and in every graph nested under g; `GRAPH! :g { P }` matches only direct items ([[adr:0007]]). The planner turns a scope into an ID filter or an ID-range scan.
+`GRAPH :g { P }` matches items in g and in every graph nested under g; `GRAPH! :g { P }` matches only direct items ([[adrs#ADR 0007]]). The planner turns a scope into an ID filter or an ID-range scan.
 
 - depends_on:: [[11-sparql#Graph semantics]] {strength: hard}
 - depends_on:: [[14-planner-execution#Join selection]] {strength: hard}
@@ -143,7 +143,7 @@ The planner chooses range-driven when the estimated S is below the estimated num
 
 ## Nesting DAG
 
-Graphs nest through `(child, :in, parent)`. Nesting forms a DAG: several parents are allowed, cycles are rejected, and depth has a soft limit ([[adr:0008]]).
+Graphs nest through `(child, :in, parent)`. Nesting forms a DAG: several parents are allowed, cycles are rejected, and depth has a soft limit ([[adrs#ADR 0008]]).
 
 | Table | Key | Value |
 | --- | --- | --- |
@@ -166,17 +166,17 @@ Adding `(a, :in, b)` fails with `GraphDepthExceeded` when the resulting longest 
 
 <rule id="gr-in-star-closure" strength="must">
 
-`in_star` holds the transitive closure as a set of pairs, with no path counts ([[adr:0029]]). Adding an edge `(a, b)` inserts `(d, u)` for every d in `desc(a) ∪ {a}` and every u in `anc(b) ∪ {b}`. Removing an edge recomputes, in topological order, `anc(d)` as the union of `anc(p) ∪ {p}` over the remaining parents p of every d in `desc(a) ∪ {a}`, and writes the difference. Cost: O(|desc(a)| · |anc(b)|) to add, O(|desc(a)| · depth) reads to remove.
+`in_star` holds the transitive closure as a set of pairs, with no path counts ([[adrs#ADR 0029]]). Adding an edge `(a, b)` inserts `(d, u)` for every d in `desc(a) ∪ {a}` and every u in `anc(b) ∪ {b}`. Removing an edge recomputes, in topological order, `anc(d)` as the union of `anc(p) ∪ {p}` over the remaining parents p of every d in `desc(a) ∪ {a}`, and writes the difference. Cost: O(|desc(a)| · |anc(b)|) to add, O(|desc(a)| · depth) reads to remove.
 
 </rule>
 
 Path counts are avoided because they grow exponentially in a DAG: about 32 stacked diamonds overflow a `u32`, well within the depth limit.
 
-`in_star` is a built-in materialized rule, maintained inside the writer transaction. In v0 user rules are on demand only ([[adr:0013]]); built-in rules such as `in_star` are exempt and materialized in v0 ([[adr:0037]]).
+`in_star` is a built-in materialized rule, maintained inside the writer transaction. In v0 user rules are on demand only ([[adrs#ADR 0013]]); built-in rules such as `in_star` are exempt and materialized in v0 ([[adrs#ADR 0037]]).
 
 ## Partitioned graphs
 
-A partitioned graph has its own set of tables in the same file: orderings, `stmt`, `props`, `plist`, `hedge`, `incidence`. It gives isolation and fast drop for large graphs ([[adr:0003]]).
+A partitioned graph has its own set of tables in the same file: orderings, `stmt`, `props`, `plist`, `hedge`, `incidence`. It gives isolation and fast drop for large graphs ([[adrs#ADR 0003]]).
 
 <rule id="gr-partition-tables" strength="must">
 
@@ -186,7 +186,7 @@ The tables of a partitioned graph g are named with g's ID as a suffix. Statement
 
 <rule id="gr-partition-unique" strength="must">
 
-Uniqueness of `(s,p,o)` holds per store: the global tables, or the tables of one partitioned graph ([[adr:0024]]). An insert probes only the store it writes to, so the same triple may exist once in the global store and once in each partition, with different IDs.
+Uniqueness of `(s,p,o)` holds per store: the global tables, or the tables of one partitioned graph ([[adrs#ADR 0024]]). An insert probes only the store it writes to, so the same triple may exist once in the global store and once in each partition, with different IDs.
 
 </rule>
 
@@ -204,7 +204,7 @@ A query whose scope covers a partitioned graph and other graphs unions the parti
 
 ## Graph drop
 
-`DROP GRAPH g` removes g's direct items and its nesting edges; `DROP RECURSIVE GRAPH g` also drops every descendant not reachable from another surviving parent ([[adr:0008]]).
+`DROP GRAPH g` removes g's direct items and its nesting edges; `DROP RECURSIVE GRAPH g` also drops every descendant not reachable from another surviving parent ([[adrs#ADR 0008]]).
 
 <rule id="gr-drop-plain" strength="must">
 

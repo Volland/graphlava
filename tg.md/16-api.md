@@ -9,9 +9,9 @@ specs: ["adr:0002", "adr:0012", "adr:0013", "adr:0014", "adr:0018", "adr:0025", 
 
 The ways applications reach graphlava: the Rust embedding API (v0), a C FFI (v0), Python and Node.js bindings (v1), Swift and Kotlin bindings (v1), and the `graphlava-server` crate with SPARQL Protocol and a Datalog endpoint (v1).
 
-- follows_from:: [[adr:0002]]
-- follows_from:: [[adr:0014]]
-- follows_from:: [[adr:0026]]
+- follows_from:: [[adrs#ADR 0002]]
+- follows_from:: [[adrs#ADR 0014]]
+- follows_from:: [[adrs#ADR 0026]]
 - depends_on:: [[06-transactions-durability#Durability levels]] {strength: hard}
 - depends_on:: [[11-sparql#Scope]] {strength: hard}
 - depends_on:: [[13-datalog#Surface syntax]] {strength: hard}
@@ -19,7 +19,7 @@ The ways applications reach graphlava: the Rust embedding API (v0), a C FFI (v0)
 
 ## Purpose
 
-One owner process opens the file ([[adr:0002]]); every API is either in-process in that owner or a client talking to it over IPC. The API exposes queries, updates, prepared queries, transactions with a durability level, and administration.
+One owner process opens the file ([[adrs#ADR 0002]]); every API is either in-process in that owner or a client talking to it over IPC. The API exposes queries, updates, prepared queries, transactions with a durability level, and administration.
 
 <non-goal>
 
@@ -67,7 +67,7 @@ pub enum Lang { Sparql, Datalog, Cypher /* v1 */ }
 
 <rule id="api-write-in-process" strength="must">
 
-An interactive `WriteTxn` exists only inside the owner process and holds the writer for at most a configured time (default 100 ms, measured from `write()`); past it, further calls fail with `WriteTimeout` and the transaction aborts. Other processes never hold the writer ([[adr:0026]]).
+An interactive `WriteTxn` exists only inside the owner process and holds the writer for at most a configured time (default 100 ms, measured from `write()`); past it, further calls fail with `WriteTimeout` and the transaction aborts. Other processes never hold the writer ([[adrs#ADR 0026]]).
 
 </rule>
 
@@ -103,7 +103,7 @@ The core API is synchronous. An `async` facade (for the server crate) wraps it b
 
 ## Core API
 
-Typed operations on the data model that bypass the parser, planner and plan cache. They serve the point lookups and small writes that dominate agent memory at storage speed, and every query surface lowers to the same operations ([[adr:0026]]).
+Typed operations on the data model that bypass the parser, planner and plan cache. They serve the point lookups and small writes that dominate agent memory at storage speed, and every query surface lowers to the same operations ([[adrs#ADR 0026]]).
 
 - depends_on:: [[01-data-model#Statements#Operations]] {strength: hard}
 
@@ -139,8 +139,8 @@ A core operation has exactly the effect of the IR `Write` operation it names ([[
 
 How writes reach the single writer from outside the owner process: as one-shot requests that run to completion inside one batch ([[06-transactions-durability#Group commit]]).
 
-- follows_from:: [[adr:0026]]
-- follows_from:: [[adr:0025]]
+- follows_from:: [[adrs#ADR 0026]]
+- follows_from:: [[adrs#ADR 0025]]
 
 | Request | Content |
 | --- | --- |
@@ -231,8 +231,8 @@ Conventions:
 Swift and Kotlin wrappers over the C FFI, with the app-lifecycle hooks iOS and Android need. Arrive in v1.
 
 - depends_on:: [[16-api#C FFI]] {strength: hard}
-- follows_from:: [[adr:0042]]
-- follows_from:: [[adr:0043]]
+- follows_from:: [[adrs#ADR 0042]]
+- follows_from:: [[adrs#ADR 0043]]
 - cites:: [[07-platforms#iOS]] {intent: citesAsAuthority}
 - cites:: [[07-platforms#Android]] {intent: citesAsAuthority}
 - cites:: [[23-binding-decisions#Suspend is a core operation]] {intent: usesConclusionsFrom}
@@ -255,7 +255,7 @@ IDs are `UInt64`, terms a `Term` enum, errors `GraphLavaError` with one case per
 
 Kotlin, `org.graphlava:graphlava-android` in `bindings/kotlin/`: the Kotlin API (module `graphlava`, JNI shim `graphlava_jni.c` compiled into `libgraphlava.so` with the C FFI) and the AAR with `arm64-v8a` and `x86_64` libraries linked with `-z max-page-size=16384`. `Database` has `suspend` functions on a single-thread writer dispatcher and a read pool sized to the core count, `Flow<RowBatch>` results, `ULong` IDs, a sealed `GraphLavaException` hierarchy and `AutoCloseable`; blocking variants throw `IllegalStateException` on the main thread in debuggable apps. `GraphLavaLifecycle.install` flushes on `ProcessLifecycleOwner` `ON_STOP` and keeps the lock.
 
-Extension journal ([[adr:0043]]): an extension never opens the file. `ExtensionClient` sends a request to the running app over XPC when it holds the app's endpoint, else `graphlava_journal_append` adds it to `<appgroup>/graphlava/<extension-id>.journal`: a 16-byte header (`GLVJ`, version 1, base sequence number) and frames `len:u32le | seq:u64le | crc32c:u32le | request bytes`, the CRC-32C covering `seq` and the request. On open, `graphlava_journal_apply` runs each complete frame as one write request and stores `journal_seq:<extension-id> = seq` under a metadata key in the same transaction (`Database::submit_once`), so each frame applies exactly once; the first incomplete or corrupt frame and everything after it is a torn tail, dropped with one warning; after a durable flush the journal is truncated to its header with the base raised to the last applied number.
+Extension journal ([[adrs#ADR 0043]]): an extension never opens the file. `ExtensionClient` sends a request to the running app over XPC when it holds the app's endpoint, else `graphlava_journal_append` adds it to `<appgroup>/graphlava/<extension-id>.journal`: a 16-byte header (`GLVJ`, version 1, base sequence number) and frames `len:u32le | seq:u64le | crc32c:u32le | request bytes`, the CRC-32C covering `seq` and the request. On open, `graphlava_journal_apply` runs each complete frame as one write request and stores `journal_seq:<extension-id> = seq` under a metadata key in the same transaction (`Database::submit_once`), so each frame applies exactly once; the first incomplete or corrupt frame and everything after it is a torn tail, dropped with one warning; after a durable flush the journal is truncated to its header with the base raised to the last applied number.
 
 <rule id="api-ios-suspend" strength="must">
 
@@ -277,9 +277,9 @@ The Kotlin binding runs every database call on a dedicated executor, never on th
 
 ## Python binding
 
-The PyPI package `graphlava`: a PyO3 extension (`crates/graphlava-py`, built with maturin) that links the Rust API directly, without the C FFI ([[adr:0042]]). Arrives in v1.
+The PyPI package `graphlava`: a PyO3 extension (`crates/graphlava-py`, built with maturin) that links the Rust API directly, without the C FFI ([[adrs#ADR 0042]]). Arrives in v1.
 
-- follows_from:: [[adr:0042]]
+- follows_from:: [[adrs#ADR 0042]]
 - depends_on:: [[16-api#Rust API]] {strength: hard}
 - depends_on:: [[16-api#Core API]] {strength: hard}
 - introduced_by:: [[18-roadmap#v1]]
@@ -332,13 +332,13 @@ Runtime rules:
 - Every `Error` variant maps to a subclass of `graphlava.Error` named `<Variant>Error`, with the variant's fields as attributes. A Rust panic becomes `InternalError`.
 - Wheels: abi3 for CPython ≥ 3.10 and free-threaded 3.14t, for Linux x86_64 and aarch64 (manylinux_2_28, musllinux_1_2), macOS arm64 and x86_64, Windows x86_64, each with `py.typed` and `.pyi` stubs. `graphlava.__version__ == graphlava.core_version()`. The crate's MSRV is the workspace MSRV, 1.90 (PyO3 0.30 needs 1.85).
 
-The shared conformance corpus `bindings/conformance/` (JSON lines, schema in `schema.json`) is run first by the Rust runner `crates/graphlava/tests/conformance.rs` and then by each binding ([[adr:0042]]).
+The shared conformance corpus `bindings/conformance/` (JSON lines, schema in `schema.json`) is run first by the Rust runner `crates/graphlava/tests/conformance.rs` and then by each binding ([[adrs#ADR 0042]]).
 
 ## Node.js binding
 
-The npm package `@graphlava/node`: a napi-rs extension (`crates/graphlava-node`, N-API 9) over the Rust API ([[adr:0042]]), with the JavaScript layer and types in `bindings/node/`. Arrives in v1.
+The npm package `@graphlava/node`: a napi-rs extension (`crates/graphlava-node`, N-API 9) over the Rust API ([[adrs#ADR 0042]]), with the JavaScript layer and types in `bindings/node/`. Arrives in v1.
 
-- follows_from:: [[adr:0042]]
+- follows_from:: [[adrs#ADR 0042]]
 - depends_on:: [[16-api#Rust API]] {strength: hard}
 - introduced_by:: [[18-roadmap#v1]]
 - measured_by:: [[17-benchmarks#Binding overhead]]
@@ -387,7 +387,7 @@ The Node tests (`bindings/node/test/*.test.mjs`, `npm test`) cover every scenari
 
 `graphlava-server`: a separate crate that hosts the owner process and exposes SPARQL Protocol, a Datalog endpoint and a local IPC socket. Arrives in v1; HTTP dependencies stay out of the core crate.
 
-- follows_from:: [[adr:0014]]
+- follows_from:: [[adrs#ADR 0014]]
 - depends_on:: [[11-sparql#Datalog service]] {strength: hard}
 - depends_on:: [[13-datalog#Surface syntax]] {strength: hard}
 - depends_on:: [[11-sparql#Conformance]] {strength: soft}
