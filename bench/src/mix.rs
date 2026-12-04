@@ -316,14 +316,31 @@ pub struct RunOut {
     pub ops: u64,
     pub disk_bytes_written: Option<u64>,
     pub max_behind_us: f64,
+    /// The open-loop arrival rate this run was driven at (None: closed loop).
+    pub target_rate: Option<f64>,
 }
 
+/// An open-loop run that completed fewer than this share of its arrival rate
+/// fell behind for good: its queue grew all run, so its latency percentiles
+/// measure queue length, not the engine.
+pub const SATURATION_SHARE: f64 = 0.95;
+
 impl RunOut {
+    pub fn ops_per_s(&self) -> f64 {
+        self.ops as f64 / self.wall_s.max(1e-9)
+    }
+    /// True when an open-loop run could not keep up with its arrival rate.
+    pub fn saturated(&self) -> bool {
+        self.target_rate
+            .is_some_and(|r| r > 0.0 && self.ops_per_s() < SATURATION_SHARE * r)
+    }
     pub fn to_json(&self) -> Value {
         json!({
             "wall_s": self.wall_s,
             "ops": self.ops,
-            "ops_per_s": self.ops as f64 / self.wall_s.max(1e-9),
+            "ops_per_s": self.ops_per_s(),
+            "target_rate": self.target_rate,
+            "saturated": self.saturated(),
             "latency": self.latency.to_json(),
             "service_time": self.service.to_json(),
             "rows": self.counters.rows,
@@ -437,6 +454,7 @@ pub fn drive(a: &dyn Adapter, st: &State, cfg: &DriveCfg) -> Result<RunOut> {
         ops: cfg.ops,
         disk_bytes_written: d0.zip(d1).map(|(a, b)| b.saturating_sub(a)),
         max_behind_us: behind.load(Ordering::Relaxed) as f64,
+        target_rate: cfg.rate,
     };
     for r in results {
         let (l, s, c) = r?;

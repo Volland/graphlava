@@ -100,11 +100,16 @@ pub fn mix_one(c: &Ctx, e: Engine, m: &MixArgs, tag: &str) -> Result<Value> {
         j["run"] = json!(run);
         j["cache_state"] = json!(cache);
         eprintln!(
-            "[{}] run {run}: {:.0} ops/s, all p99 {:.1} us, errors {:?}",
+            "[{}] run {run}: {:.0} ops/s, all p99 {:.1} us, errors {:?}{}",
             e.name(),
-            out.ops as f64 / out.wall_s,
+            out.ops_per_s(),
             out.latency.all().value_at_quantile(0.99) as f64 / 1e3,
-            out.counters.errors
+            out.counters.errors,
+            if out.saturated() {
+                " SATURATED: below 95% of the arrival rate, p99 is queueing time"
+            } else {
+                ""
+            }
         );
         runs.push(j);
     }
