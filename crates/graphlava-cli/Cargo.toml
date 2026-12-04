@@ -23,7 +23,7 @@ graphlava = { version = "0.1.0-alpha.3", path = "../graphlava" }
 clap = { version = "4.5", features = ["derive", "wrap_help"] }
 oxrdf = { version = "0.3.5", features = ["rdf-12"] }
 oxttl = { version = "0.2.5", features = ["rdf-12"] }
-rustyline = { version = "17", default-features = false, features = ["with-file-history"] }
+rustyline = { version = "19", default-features = false, features = ["with-file-history"] }
 
 [dev-dependencies]
 # Only to damage a test file for `graphlava check`; pinned like the core.
