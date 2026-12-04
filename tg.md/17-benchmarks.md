@@ -168,6 +168,10 @@ Workloads, each run through the binding and through Rust on the same file:
 
 Dataset: `py-agent-v1`, seed 42, 1M statements (4 per node: two `knows` edges, `age`, `name`), the same file for both sides. The Python driver is `crates/graphlava-py/bench/overhead.py`; it runs the Rust side, `cargo run --release -p graphlava-py --example overhead_baseline` (`crates/graphlava-py/bench/rust_baseline.rs`), on the same file and reports the difference. The `sync`, `ordered` and `relaxed` 1-statement commits of [[17-benchmarks#Durability commit latency]] run through both sides too, and their delta is recorded. `bench/scripts/nightly.sh` runs it on the fixed runner.
 
+The Node driver is `bindings/node/bench/overhead.mjs`: it times awaited calls against the same call timed inside the addon (`benchRustProps`), and measures the event-loop delay (`monitorEventLoopDelay` p99, pass line 20 ms) while 200 `sync` commits run. `bindings/node/bench/commit-latency.mjs` runs the 1-statement commits from 1, 8 and 64 callers and reports `deltaVsRust` per level against the same submit timed inside the addon (`benchRustSubmit`). The `bench` job of `.github/workflows/node.yml` runs both and gates with `bindings/node/bench/gate.mjs`.
+
+The FFI host run measures the C ABI cost that Swift and Kotlin pay, on the host. `cargo run --release -p graphlava-ffi --example ffi_overhead` (`crates/graphlava-ffi/bench/ffi_overhead.rs`) builds the dataset, times the same workloads through Rust and through the `extern "C"` functions in one process, and reports the difference. The row path decodes every cell with `graphlava_term_decode`; the batch path copies the IDs of each 1024-row batch and decodes nothing, against the same ID loop in Rust.
+
 <metric>
 
 Overhead in µs per call above the Rust call: p50, p99 and p99.9, recorded as HDR histograms; for the batch workload, overhead per row for the row path and the batch path side by side.
@@ -176,7 +180,7 @@ Overhead in µs per call above the Rust call: p50, p99 and p99.9, recorded as HD
 
 <target>
 
-To be measured: the first run on the fixed Linux x86_64 nightly runner sets the baseline (`bench/results/binding-overhead-python.baseline.json`); after that the nightly job fails if p50 exceeds the baseline by more than 20% at 95% confidence.
+To be measured: the first run on the fixed Linux x86_64 nightly runner sets the baseline (`bench/results/binding-overhead-python.baseline.json`, `bench/results/binding-overhead-node.baseline.json` and `bench/results/binding-overhead-ffi.baseline.json`); after that the nightly job fails if p50 exceeds the baseline by more than 20% at 95% confidence.
 
 </target>
 

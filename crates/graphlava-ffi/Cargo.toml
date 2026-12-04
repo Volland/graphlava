@@ -23,3 +23,8 @@ libc = "0.2"
 
 [lints]
 workspace = true
+
+# FFI host run of the `Binding overhead` benchmark (tg.md/17-benchmarks.md).
+[[example]]
+name = "ffi_overhead"
+path = "bench/ffi_overhead.rs"
