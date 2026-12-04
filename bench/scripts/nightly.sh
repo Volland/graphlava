@@ -67,4 +67,9 @@ python3 -m venv "$PY/.venv-bench"
 "$PY/.venv-bench/bin/python" "$PY/bench/overhead.py" --statements "$([ "${QUICK:-0}" = 1 ] && echo 100000 || echo 1000000)" \
   --runs "$RUNS" --out "results/$(date -u +%Y%m%d)-binding-overhead-python.json" \
   --baseline results/binding-overhead-python.baseline.json
+# The FFI host run: the C ABI cost that Swift and Kotlin pay, same gate.
+(cd "$HERE/.." && cargo run -q --release -p graphlava-ffi --example ffi_overhead -- \
+  --statements "$([ "${QUICK:-0}" = 1 ] && echo 100000 || echo 1000000)" --runs "$RUNS" \
+  --out "$HERE/results/$(date -u +%Y%m%d)-binding-overhead-ffi.json" \
+  --baseline "$HERE/results/binding-overhead-ffi.baseline.json")
 echo "nightly done: $(ls -t results/*.json | head -1)"
