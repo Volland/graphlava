@@ -28,8 +28,8 @@ Builds on the Rust API with `sparql()` and `datalog()` from the archived `2026-1
 - [x] 3.5 Implement rows, `iter_batches()`, `ids()` and `to_arrow()` (the `arrow` feature), and the debug decode counter. Annotate `[[openspec:python-binding#Python row batches]]`.
 - [x] 3.6 Implement the exception hierarchy and the panic mapping. Annotate `[[openspec:python-binding#Python errors]]`.
 - [x] 3.7 Write the `.pyi` stubs and `py.typed`, and pass `mypy --strict` on the examples.
-- [ ] 3.8 Set up the cibuildwheel matrix (abi3 + 3.14t, 5 targets) with the install smoke test. Annotate `[[openspec:python-binding#Python packaging]]`.
-  - Not done here: the matrix is configured (`pyproject.toml` `[tool.cibuildwheel]`, `.github/workflows/python-wheels.yml`: abi3 + 3.14t for Linux x86_64/aarch64 manylinux_2_28 and musllinux_1_2, macOS arm64/x86_64, Windows x86_64, smoke test in a clean venv) but only CI can run it. Verified locally: the abi3 wheel and the cp314t wheel on macOS arm64.
+- [x] 3.8 Set up the cibuildwheel matrix (abi3 + 3.14t, 5 targets) with the install smoke test. Annotate `[[openspec:python-binding#Python packaging]]`.
+  - Verified in CI: `.github/workflows/python-wheels.yml` builds abi3 + cp314t wheels for the 5 targets with cibuildwheel and runs `tests/smoke.py` from a clean environment (`[tool.cibuildwheel] test-command`); all jobs pass on main (run 46523174458). Publishing to PyPI stays a separate, manual step.
 
 ## 4. Benchmarks
 

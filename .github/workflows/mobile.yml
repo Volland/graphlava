@@ -92,6 +92,18 @@ jobs:
         run: |
           dev=$(xcrun simctl list devices available | grep -m1 -E 'iPhone' | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
           xcodebuild test -scheme GraphLava -destination "platform=iOS Simulator,id=$dev"
+      # Host app + share extension (task 3.1): scenario "Share extension write
+      # while app is closed" through the app's own store and the extension's
+      # writer, hosted in the app on the simulator. Unsigned, so the tests use a
+      # temporary directory as the app-group container.
+      - name: iOS host app with a share extension
+        working-directory: bindings/swift/HostApp
+        run: |
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+          xcodegen generate
+          dev=$(xcrun simctl list devices available | grep -m1 -E 'iPhone' | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          xcodebuild test -project GraphLavaHost.xcodeproj -scheme GraphLavaHost \
+            -destination "platform=iOS Simulator,id=$dev" CODE_SIGNING_ALLOWED=NO
       - uses: actions/upload-artifact@v7
         with:
           name: GraphLavaFFI.xcframework

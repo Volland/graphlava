@@ -208,7 +208,9 @@ jobs:
     name: nightly Binding overhead (Node)
     # github.workflow is the caller's name when publish.yml calls this file,
     # so a release never queues on the bench runner.
-    if: github.workflow == 'node' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    # vars.GRAPHLAVA_BENCH_RUNNER is set once the runner exists (bench/scripts/setup-runner.sh),
+    # so the job never waits for a machine that is not there.
+    if: github.workflow == 'node' && vars.GRAPHLAVA_BENCH_RUNNER == 'true' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     # The fixed Linux x86_64 nightly runner of adr 0020.
     runs-on: [self-hosted, linux, x64, bench]
     steps:
@@ -225,8 +227,14 @@ jobs:
       - name: Binding overhead (1M statements, props(), event-loop delay)
         run: node bench/overhead.mjs --statements 1000000 --out "$RUNNER_TEMP/node-overhead.json"
       - name: Gate against the stored baseline (+20% p50 at 95% confidence)
-        run: node bench/gate.mjs --baseline ../../bench/baselines/binding-overhead-node.json --run "$RUNNER_TEMP/node-overhead.json"
+        run: node bench/gate.mjs --baseline ../../bench/results/binding-overhead-node.baseline.json --run "$RUNNER_TEMP/node-overhead.json"
+      - name: Durability commit latency through Node vs Rust
+        if: ${{ !cancelled() }}
+        run: node bench/commit-latency.mjs --commits 2000 --out "$RUNNER_TEMP/node-commit-latency.json"
       - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
         with:
           name: node-overhead
-          path: ${{ runner.temp }}/node-overhead.json
+          path: |
+            ${{ runner.temp }}/node-overhead.json
+            ${{ runner.temp }}/node-commit-latency.json
