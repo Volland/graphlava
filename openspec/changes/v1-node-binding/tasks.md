@@ -31,9 +31,9 @@ Builds on the archived `2026-11-24-v0-query` change (task 4.1) and depends on `v
 ## 4. Benchmarks
 
 - [ ] 4.1 Add the Node `Binding overhead` bench with event-loop delay, record its baseline, and wire the nightly gate. Annotate `[[openspec:node-binding#Node call overhead]]`.
-  - Bench `bindings/node/bench/overhead.mjs` (props() overhead vs the in-process Rust call, out() 2-hop, ordered submit, 10k-row SELECT rows vs batches, `monitorEventLoopDelay` p99 over 200 `sync` commits) and gate `bench/gate.mjs` are wired into the `bench` job of `.github/workflows/node.yml`. Open: the baseline `bench/baselines/binding-overhead-node.json` must come from the first run on the fixed Linux x86_64 nightly runner; local runs are not baselines.
+  - Bench `bindings/node/bench/overhead.mjs` (props() overhead vs the in-process Rust call, out() 2-hop, ordered submit, 10k-row SELECT rows vs batches, `monitorEventLoopDelay` p99 over 200 `sync` commits) and gate `bench/gate.mjs` are wired into the `bench` job of `.github/workflows/node.yml`, which runs once `vars.GRAPHLAVA_BENCH_RUNNER` is `true`. The gate checks the event-loop delay on every run and the p50 overhead once the baseline value is set. Open: the baseline `bench/results/binding-overhead-node.baseline.json` must come from the first run on the fixed Linux x86_64 nightly runner; local runs are not baselines.
 - [ ] 4.2 Run [[17-benchmarks#Durability commit latency]] through Node and record the delta against Rust.
-  - `bindings/node/bench/commit-latency.mjs` runs sync/ordered/relaxed through Node (1, 8, 64 callers) and through the blocking `submitSync` path. Open: record the delta on the fixed nightly hardware; only a short local development run exists.
+  - `bindings/node/bench/commit-latency.mjs` runs sync/ordered/relaxed through Node (1, 8, 64 callers), through the blocking `submitSync` path, and through Rust itself (`benchRustSubmit`, the same submit timed inside the addon); it reports `deltaVsRust` per level. The `bench` job of `.github/workflows/node.yml` runs it after the overhead gate and uploads the JSON. Open: record the delta on the fixed nightly hardware; only a short local development run exists.
 
 ## 5. Annotations and checks
 

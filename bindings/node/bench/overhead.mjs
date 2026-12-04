@@ -5,7 +5,7 @@
 //   node bench/overhead.mjs [--statements 1000000] [--iterations 20000] [--out file.json]
 //
 // Local runs are for development only; the baseline comes from the fixed
-// Linux x86_64 nightly runner (bench/baselines/binding-overhead-node.json).
+// Linux x86_64 nightly runner (bench/results/binding-overhead-node.baseline.json).
 import fs from 'node:fs';
 import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { createRequire } from 'node:module';

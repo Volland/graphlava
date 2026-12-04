@@ -1,5 +1,7 @@
 # Handover: meta-core — mutable single-file metagraph database
 
+The original design handover the specs in this folder were written from; kept as the historical record of the first design session.
+
 > **For Claude Code.** This is a handover from a design session. Your job is to turn it into a full set of **detailed specifications and documentation** under `docs/`. Do **not** start implementation beyond small measurement spikes explicitly listed below. When something is marked **OPEN**, do not decide it silently: write the options and trade-offs into the spec, mark it `OPEN`, and list it in `docs/open-questions.md` for Volodia to decide.
 
 - **Owner:** Volodia (Volodymyr Pavlyshyn)
@@ -11,7 +13,12 @@
 
 ## 1. Goals and non-goals
 
+What the database must do and what it deliberately leaves out.
+
 ### Goals
+
+The required properties: speed for agent memory, mutable state, metagraphs, three query surfaces, built-ins, platforms and scale.
+
 1. **Performance first**, optimized for an **agent-memory workload**: many small transactions, frequent **value overwrites**, point lookups, 2–3 hop traversals, star patterns.
 2. **Mutable** current state only. **No** tx / op / valid-time columns, no history.
 3. **Metagraphs**, all four kinds:
@@ -25,6 +32,9 @@
 7. **Scale:** 10M – 1B statements per database file.
 
 ### Non-goals
+
+Features left to other systems or to later extensions.
+
 - Time travel, audit history, bitemporality (that is tiramemsu's job).
 - Distributed / server cluster.
 - Full-text search in core (not requested; may be an extension).
@@ -32,6 +42,8 @@
 ---
 
 ## 2. Decisions made (treat as requirements)
+
+The fifteen decisions D1–D15 taken in the design session, to be treated as requirements.
 
 | # | Topic | Decision |
 |---|---|---|
@@ -55,6 +67,8 @@
 
 ## 3. Data model
 
+How terms, statements, inline properties and the four metagraph kinds are represented.
+
 ### 3.1 Terms and IDs
 One 64-bit ID space for everything. High tag bits encode kind:
 
@@ -72,12 +86,18 @@ Spec must define: exact bit layout, tag table, ordering semantics of inline lite
 `term → id` and `id → term`. IRI prefix compression (namespace table + local name). Spec: layout, lookup cost, interning during bulk load, garbage collection of unreferenced terms (**OPEN**: eager refcount vs periodic sweep).
 
 ### 3.3 Statements
+
+Statements are keyed in six orderings with the statement ID last, plus an ID record.
+
 - Key in every ordering: `(a, b, c, id)` where `(a,b,c)` is a permutation of `(s,p,o)`.
 - The ID as last key component allows **parallel statements** with the same `(s,p,o)` (Cypher multi-edges) and makes the ID free in every scan.
 - `id → (s,p,o)` record for direct ID access.
 - Update in place (D5): delete 6 old keys, insert 6 new keys, rewrite the record; ID unchanged.
 
 ### 3.4 Inline properties (hybrid model)
+
+Literal-valued properties live in one packed record per node and are promoted to statements when annotated.
+
 - Per node: one packed record of literal-valued properties `node_id → [(pred, literal_id | inline value)…]`.
 - Overwriting a value updates **1 tree** instead of 7.
 - Inline properties are **virtual triples** to the query layer.
@@ -86,6 +106,9 @@ Spec must define: exact bit layout, tag table, ordering semantics of inline lite
 - **OPEN:** demotion when annotations are removed (probably never).
 
 ### 3.5 Metagraph mapping
+
+How each of the four metagraph kinds maps onto statements, records and graphs.
+
 - **Statements about statements:** `(stmt#42, :confidence, 0.9)` — subject is a statement ID.
 - **Hyperedges:** dedicated physical structure (§5.1); exposed as role triples `(e, :role, node)`.
 - **Nested graphs:** graph IDs are terms; membership via `:in` (§5.2).
@@ -127,7 +150,12 @@ Target **16 KB** pages where the engine allows (matches Apple Silicon/iOS and 16
 
 ## 5. Metagraph optimizations
 
+Physical structures that make hyperedges and named or nested graphs cheap to write and scan.
+
 ### 5.1 Hyperedges
+
+Hyperedges get a packed record and an incidence index instead of one statement per role.
+
 1. Packed record per hyperedge `e → [type, (role,node)…]`; fixed-width when arity is fixed by the meta-model.
 2. **Incidence index** `(node, role, type, e)`.
 3. Role triples are **virtual** (served from record + incidence), not stored in the orderings. Write cost of a k-role hyperedge: **1 record + k incidence entries** instead of k × 7.
@@ -137,6 +165,9 @@ Target **16 KB** pages where the engine allows (matches Apple Silicon/iOS and 16
 7. Stats: characteristic sets per hyperedge type for cardinality estimation.
 
 ### 5.2 Named / nested graphs
+
+Graph membership comes from per-graph ID chunks, with extra memberships and nesting on top.
+
 1. **Graph-chunked statement IDs:** statement IDs allocated in per-graph chunks (e.g. 2²⁰ IDs per lease). `gchunk` maps chunk → home graph → **zero bytes per statement** for primary membership; graph scan = sequential ID ranges.
 2. Extra memberships in `gmem` / `gmem_rev`; exposed as virtual `:in` triples.
 3. **Membership statements get IDs lazily** (only when annotated) — **proposed, OPEN** (not yet confirmed).
@@ -150,6 +181,8 @@ Target **16 KB** pages where the engine allows (matches Apple Silicon/iOS and 16
 
 ## 6. Query layer
 
+The shared Datalog-based IR, the three query surfaces mapped onto it, and how queries run.
+
 ### 6.1 Shared IR (extended Datalog)
 Relational algebra over u64 ID tuples + fixpoint recursion. Must include:
 - conjunctive rules, stratified negation, aggregation
@@ -161,6 +194,9 @@ Relational algebra over u64 ID tuples + fixpoint recursion. Must include:
 - vector search operator, callable Datalog predicates
 
 ### 6.2 SPARQL 1.2 mapping
+
+Reifiers are statement IDs; the section lists the deviations and extensions from SPARQL 1.2.
+
 - **Reifier = statement ID.** `<< ?s ?p ?o ~ ?r >>` binds `?r` directly from the ordering key — **zero extra joins**. `rdf:reifies` is **virtual**, never stored; triple-term values are built only when projected.
 - Annotation syntax `{| … |}` maps to statements about the statement ID.
 - Documented **deviations / extensions:**
@@ -171,15 +207,24 @@ Relational algebra over u64 ID tuples + fixpoint recursion. Must include:
 - Triple terms only in object position (RDF 1.2) — harmless since annotations attach to reifiers.
 
 ### 6.3 Cypher/GQL subset mapping
+
+How Cypher nodes, relationships, properties and labels map onto the data model.
+
 - Node = term; relationship = statement with ID (`-[r]->` binds the ID); properties = inline record; labels = `rdf:type`-like predicate (**spec it**).
 - Define the supported subset (MATCH, OPTIONAL MATCH, WHERE, RETURN, WITH, CREATE, MERGE, SET, DELETE, variable-length paths) and what is out of scope.
 
 ### 6.4 Datalog surface
+
+The user-facing Datalog dialect follows Nemo and adds materialization annotations.
+
 - Nemo-compatible syntax where possible (RDF-compatible data model) — do not invent a new dialect.
 - Rule annotations `@materialized` / `@on_demand`.
 - Reuse oxi-lite's existing parser/stratification work where applicable (repo: https://github.com/Volland/oxilite).
 
 ### 6.5 Execution
+
+Join algorithms, batching and caching the executor must use.
+
 - **Worst-case optimal joins** (Leapfrog Triejoin) for cyclic patterns — this is what the 6 orderings pay for.
 - Merge/hash joins for acyclic patterns.
 - Vectorized batches of u64 (e.g. 1024).
@@ -188,6 +233,9 @@ Relational algebra over u64 ID tuples + fixpoint recursion. Must include:
 - SIMD with runtime dispatch (AVX2 / NEON) for block decode and set intersection.
 
 ### 6.6 Datalog evaluation
+
+How on-demand and materialized rules are evaluated and kept up to date.
+
 - `@on_demand`: magic-sets rewrite + semi-naive evaluation per query.
 - `@materialized`: incremental maintenance inside the writer transaction at commit — **counting** for non-recursive rules, **DRed** for recursive ones. Evaluate Differential Dataflow later if overwrite rate makes DRed too slow.
 - Untagged rules: planner chooses from stats (fan-out, update rate of body predicates); rules over hot (frequently overwritten) predicates default to on-demand.
@@ -197,6 +245,9 @@ Relational algebra over u64 ID tuples + fixpoint recursion. Must include:
 ---
 
 ## 7. Vector index
+
+The vector index uses IVF-PQ in B+tree tables rather than HNSW.
+
 - **Not HNSW** (neighbour-list rewrites amplify copy-on-write writes).
 - **IVF-PQ** stored as B+tree entries keyed `(centroid, id)` → page-friendly, MVCC-friendly, memory-light (good for mobile).
 - Spec: what gets embedded (nodes, statements, hyperedges), centroid training/retraining, recall/latency targets, integration as an IR operator usable inside recursive Datalog.
@@ -230,6 +281,9 @@ Ruled out: RocksDB / fjall / other LSMs (multi-file, no multi-process writers; o
 ---
 
 ## 9. Transactions, durability, concurrency
+
+One writer with snapshot readers, and three durability levels mapped per operating system.
+
 - One writer, many snapshot readers (MVCC copy-on-write).
 - Durability levels per transaction, mapped per OS:
   - `sync`: Apple `F_FULLFSYNC`; Linux `fsync`/`fdatasync`; Windows `FlushViewOfFile` + `FlushFileBuffers`
@@ -240,6 +294,9 @@ Ruled out: RocksDB / fjall / other LSMs (multi-file, no multi-process writers; o
 ---
 
 ## 10. Platform requirements
+
+Constraints that Windows, iOS and Android put on the file and locking design.
+
 - **Windows:** mmap file growth while mapped (engine-dependent; libmdbx handles it); byte-range locks are **mandatory** → lock bytes at a high offset beyond data (SQLite trick) if implementing own locks.
 - **iOS:** virtual address space limits → large files may not map whole (pread/buffer-pool fallback if own pager); **release locks on backgrounding** (apps holding locks on app-group files are killed when suspended, `0xdead10cc`); re-pin readers on resume.
 - **Android:** 16 KB page devices; NDK build of engine.
@@ -249,6 +306,9 @@ Ruled out: RocksDB / fjall / other LSMs (multi-file, no multi-process writers; o
 ---
 
 ## 11. Open questions (must go into `docs/open-questions.md`)
+
+The ten questions the design session left open for the owner to decide.
+
 1. Final project name.
 2. Multi-process hard requirement vs owner process + IPC (decides libmdbx vs redb).
 3. Deleting an annotated statement: cascade delete annotations / block delete / allow dangling.
@@ -294,12 +354,18 @@ docs/
 Also produce `README.md` (short project intro linking to docs).
 
 ### Allowed spikes (measurement only, keep in `spikes/`)
+
+The only code allowed before the specs are reviewed.
+
 - Engine bake-off harness behind a minimal `Storage` trait: libmdbx vs redb vs Sanakirja.
 - Nothing else until specs are reviewed.
 
 ---
 
 ## 13. Benchmark plan (`docs/17-benchmarks.md`)
+
+The five comparisons the benchmark spec must cover.
+
 1. **Engine bake-off:** real key layout (6 orderings + record, v1 DUPFIXED/multimap style); workload = agent-memory mix: small overwrite transactions, point lookups, 2–3 hop traversals, star patterns; measure p50/p99 latency, throughput, file size, write amplification, at 10M and 100M statements.
 2. **vs tiramemsu:** same dataset and workload at **1, 10, 100 versions per fact**. Expectation: close at 1, meta-core pulling ahead as history grows; if not, bottleneck is the query layer.
 3. **vs Turso / SQLite:** baseline to beat for agent memory.
@@ -309,6 +375,9 @@ Also produce `README.md` (short project intro linking to docs).
 ---
 
 ## 14. References
+
+Engines, prior art, standards and papers the specs should cite.
+
 - redb: https://github.com/cberner/redb
 - libmdbx: https://libmdbx.dqdkfa.ru
 - Sanakirja: https://docs.rs/sanakirja
@@ -326,6 +395,9 @@ Also produce `README.md` (short project intro linking to docs).
 ---
 
 ## 15. Working style
+
+How the specs are to be written and committed.
+
 - Write specs in precise, implementable terms; prefer tables and byte diagrams over prose.
 - Every performance claim in the docs must be either referenced or marked "to be measured".
 - Do not resolve OPEN items yourself; present options + recommendation.
