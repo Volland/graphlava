@@ -260,7 +260,7 @@ Per run: hardware (CPU model, cores, RAM), OS and kernel, file system and mount 
 
 <target>
 
-Latency is measured open-loop at a fixed arrival rate, so coordinated omission cannot hide stalls; closed-loop throughput is reported separately. At least 5 runs per configuration; the reported value is the median run with a bootstrap 95% confidence interval. Cold runs drop the page cache (`purge` on macOS, `drop_caches` on Linux).
+Latency is measured open-loop at a fixed arrival rate, so coordinated omission cannot hide stalls; closed-loop throughput is reported separately. An open-loop run that completes less than 95% of its arrival rate is marked `saturated`: its queue grew for the whole run, so its percentiles measure queue length, not the engine, and are never reported as latency. Its closed-loop throughput is the number to use instead. At least 5 runs per configuration; the reported value is the median run with a bootstrap 95% confidence interval. Cold runs drop the page cache (`purge` on macOS, `drop_caches` on Linux).
 
 </target>
 
