@@ -10,6 +10,9 @@ updates:
       # change with a benchmark rerun (as for redb 2 -> 4 in 0.1.0-alpha.2).
       - dependency-name: redb
         update-types: ["version-update:semver-major"]
+      # rustyline 19 needs Rust 1.95 (cfg_select); the MSRV is 1.90.
+      - dependency-name: rustyline
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
