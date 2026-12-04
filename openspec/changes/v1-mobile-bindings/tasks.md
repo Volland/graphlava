@@ -19,7 +19,7 @@ Builds on the archived `2026-11-24-v0-query` change (task 4.1) and depends on `v
 
 ## 3. Swift
 
-- [ ] 3.1 Write the failing XCTest suite (simulator and macOS host): one test per Swift and iOS scenario, the oracle replay for seeds 1..8, and a host app with a share-extension target (red). — Not done: the XCTest suite (one test per Swift and iOS scenario, oracle replay seeds 1..8) passes on the macOS host and compiles for the iOS simulator and device, but no simulator runtime is installed here, so it ran on no simulator; the host app with a share-extension target is not written. CI runs the simulator job (`.github/workflows/mobile.yml`).
+- [x] 3.1 Write the failing XCTest suite (simulator and macOS host): one test per Swift and iOS scenario, the oracle replay for seeds 1..8, and a host app with a share-extension target (red). — Verified in CI (`mobile.yml` job `swift`, run 46626993848): the XCTest suite and oracle replay pass on the macOS host and the iOS simulator, and the sample host app `bindings/swift/HostApp` (app + share extension, XcodeGen) passes its 4 hosted tests on the simulator, including *Share extension write while app is closed* and the torn journal tail.
 - [x] 3.2 Build the XCFramework (5 slices) with the module map and the privacy manifest, and the `GraphLava` Swift package.
 - [x] 3.3 Implement the `Database` actor, closure transactions, `Term`, `GraphLavaError` and `AsyncSequence` rows. Annotate `[[openspec:mobile-bindings#Swift API]]`.
 - [x] 3.4 Implement the lifecycle observer with `beginBackgroundTask`, `graphlava_suspend`/`graphlava_resume` and the private-container check. Annotate `[[openspec:mobile-bindings#iOS suspend and resume]]`.
