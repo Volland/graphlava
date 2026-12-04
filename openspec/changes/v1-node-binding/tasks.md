@@ -39,7 +39,7 @@ Builds on the archived `2026-11-24-v0-query` change (task 4.1) and depends on `v
 
 - [x] 5.1 Annotate every Node test with `@tg: verifies:: [[openspec:node-binding#<Requirement>#<Scenario>]] {level: …}`.
 - [x] 5.2 Add `node-binding` to the `openspec:` frontmatter of [[16-api]].
-- [ ] 5.3 Notify the `site/` session about the npm package.
-  - Left for the parent session.
+- [x] 5.3 Notify the `site/` session about the npm package.
+  - Done in the site itself (no `site/` session was running): `site/index.html` lists the 0.1.0-alpha.3 release on npm (`npm install @graphlava/node@alpha`).
 - [x] 5.4 Run `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test`, `npm test`, `lake build`, `formal/scripts/lean-audit.sh`, `tg check`, `tg ontology check` and `tg trace node-binding --gaps`, and close every gap they report.
   - Run 2026-12-01: fmt, clippy `-D warnings`, `cargo test --workspace`, `npm test`, `lake build` and `lean-audit.sh` pass; `tg ontology check` is clean; `tg trace node-binding --gaps` reports 10/10 requirements implemented, verified and documented. `tg check` reports the same 362 pre-existing findings as `main` (pre-design.md section overviews and `adr:` links), none from this change.
