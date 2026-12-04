@@ -599,7 +599,7 @@ dependencies = [
 
 [[package]]
 name = "graphlava"
-version = "0.1.0-alpha.3"
+version = "0.1.0-alpha.4"
 dependencies = [
  "criterion",
  "iai-callgrind",
@@ -622,7 +622,7 @@ dependencies = [
 
 [[package]]
 name = "graphlava-cli"
-version = "0.1.0-alpha.3"
+version = "0.1.0-alpha.4"
 dependencies = [
  "clap",
  "graphlava",
@@ -635,7 +635,7 @@ dependencies = [
 
 [[package]]
 name = "graphlava-ffi"
-version = "0.1.0-alpha.3"
+version = "0.1.0-alpha.4"
 dependencies = [
  "graphlava",
  "libc",
@@ -643,7 +643,7 @@ dependencies = [
 
 [[package]]
 name = "graphlava-node"
-version = "0.1.0-alpha.3"
+version = "0.1.0-alpha.4"
 dependencies = [
  "graphlava",
  "napi",
@@ -653,7 +653,7 @@ dependencies = [
 
 [[package]]
 name = "graphlava-py"
-version = "0.1.0-alpha.3"
+version = "0.1.0-alpha.4"
 dependencies = [
  "graphlava",
  "pyo3",

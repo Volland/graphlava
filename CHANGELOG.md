@@ -2,6 +2,14 @@
 
 All notable changes to the graphlava crates. The project follows [Semantic Versioning](https://semver.org); until 1.0, minor versions may break the API, and until the [format freeze](tg.md/18-roadmap.md) any version may change the file format.
 
+## 0.1.0-alpha.4 (2026-12-04)
+
+Fourth pre-release. The engine, the C FFI and the file format are unchanged from 0.1.0-alpha.3: files written by 0.1.0-alpha.2 and 0.1.0-alpha.3 open in this version. The file format is still not frozen.
+
+- Python and Node.js packages are published from the `v*` tag by `.github/workflows/publish.yml`. 0.1.0-alpha.3 went to npm by hand; this release goes to npm from CI, with provenance.
+- Dependencies: md-5, sha1 and sha2 0.11, roaring 0.12, clap 4.6.10. redb stays at 4.6.0 and the MSRV stays at Rust 1.90.
+- Swift: a sample iOS host app with a share extension (`bindings/swift/HostApp`), tested on the simulator in CI.
+
 ## 0.1.0-alpha.3 (2026-12-01)
 
 Third pre-release. The engine, the C FFI and the file format are unchanged from 0.1.0-alpha.2: files written by 0.1.0-alpha.2 open in this version. The file format is still not frozen.
