@@ -5,7 +5,8 @@ Numbers in parentheses are the task ids of the former `v0-core` change.
 ## 1. End-to-end and crash
 
 - [x] 1.1 Implement every scenario of [[21-e2e-tests]], each annotated `@tg: verifies:: [[21-e2e-tests#<Scenario>]] {level: e2e}`, then set `lat: require-code-mention: true` in that file (12.2)
-- [ ] 1.2 Run the crash harness on Linux, macOS and Windows in CI (12.3)
+- [x] 1.2 Run the crash harness on Linux, macOS and Windows in CI (12.3)
+  - Verified: the `crash` job in `.github/workflows/ci.yml` runs on ubuntu, macOS and Windows and is part of `CI ok`; all three legs pass on main (run 46523174497).
 - [x] 1.3 Add the cross-OS golden-file job and the C FFI lifecycle test under ASan and LSan (12.4)
 - [x] 1.4 Add the nightly 30-minute soak against the model (12.5)
 

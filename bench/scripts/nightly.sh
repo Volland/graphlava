@@ -6,6 +6,7 @@
 #
 #   bench/scripts/nightly.sh            # full nightly
 #   QUICK=1 bench/scripts/nightly.sh    # reduced sizes (sanity check of the runner)
+#   MAX_STATEMENTS=10000000 bench/scripts/nightly.sh   # full, capped at 10M statements
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$HERE"
@@ -23,6 +24,14 @@ if [ "${QUICK:-0}" = 1 ]; then
 else
   S=10000000; SIZES=100000,1000000,10000000,100000000; OPS=100000; LUBM=100; WD=100; BSBM=28480; SF=1
 fi
+
+# MAX_STATEMENTS caps the store size (and drops larger scaling sizes), e.g. on a
+# machine without disk for the 100M files: MAX_STATEMENTS=10000000.
+if [ -n "${MAX_STATEMENTS:-}" ]; then
+  [ "$S" -gt "$MAX_STATEMENTS" ] && S=$MAX_STATEMENTS
+  SIZES=$(echo "$SIZES" | tr , '\n' | awk -v m="$MAX_STATEMENTS" '$1 <= m' | paste -sd, -)
+fi
+echo "nightly: statements=$S sizes=$SIZES runs=$RUNS"
 
 # Data (idempotent; generators are seeded).
 [ -d data/lubm/u$LUBM ] || scripts/fetch-lubm.sh "$LUBM"
@@ -67,4 +76,9 @@ python3 -m venv "$PY/.venv-bench"
 "$PY/.venv-bench/bin/python" "$PY/bench/overhead.py" --statements "$([ "${QUICK:-0}" = 1 ] && echo 100000 || echo 1000000)" \
   --runs "$RUNS" --out "results/$(date -u +%Y%m%d)-binding-overhead-python.json" \
   --baseline results/binding-overhead-python.baseline.json
+# The FFI host run: the C ABI cost that Swift and Kotlin pay, same gate.
+(cd "$HERE/.." && cargo run -q --release -p graphlava-ffi --example ffi_overhead -- \
+  --statements "$([ "${QUICK:-0}" = 1 ] && echo 100000 || echo 1000000)" --runs "$RUNS" \
+  --out "$HERE/results/$(date -u +%Y%m%d)-binding-overhead-ffi.json" \
+  --baseline "$HERE/results/binding-overhead-ffi.baseline.json")
 echo "nightly done: $(ls -t results/*.json | head -1)"

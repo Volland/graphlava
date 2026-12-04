@@ -9,9 +9,9 @@ specs: ["adr:0011", "adr:0016", "adr:0023", "adr:0018"]
 
 The mapping between terms that do not fit in an ID (IRIs, blank nodes, long or typed literals) and their 64-bit IDs: tables, prefix compression, interning, lookup cost and the background sweep.
 
-- follows_from:: [[adr:0011]]
-- follows_from:: [[adr:0016]]
-- follows_from:: [[adr:0023]]
+- follows_from:: [[adrs#ADR 0011]]
+- follows_from:: [[adrs#ADR 0016]]
+- follows_from:: [[adrs#ADR 0023]]
 - depends_on:: [[02-id-encoding#Canonical forms]] {strength: hard}
 - depends_on:: [[05-storage-trait#Trait API]] {strength: hard}
 
@@ -33,7 +33,7 @@ Forward lookups go from canonical term bytes to an ID, reverse lookups from an I
 | `dt_rev` | `dt_id: u32` (BE) | datatype IRI bytes | loaded into memory at open |
 | `dict_fwd` | encoded term key | `id: u64` (LE) | one entry per interned term |
 | `dict_rev` | `id: u64` (BE) | encoded term record | one entry per interned or owned term |
-| `lang_fwd` | lower-cased language tag | `lang_id: u16` | append-only, at most 65,535 ([[adr:0033]]) |
+| `lang_fwd` | lower-cased language tag | `lang_id: u16` | append-only, at most 65,535 ([[adrs#ADR 0033]]) |
 | `lang_rev` | `lang_id: u16` (BE) | language tag | |
 
 Blank nodes have no entry: their label is derived from the ID ([[22-implementation-decisions#Blank nodes have no dictionary entry]]).
@@ -46,7 +46,7 @@ The `dict_fwd` key is the canonical term in a compact form. Short keys are store
 | --- | --- | --- |
 | 0 | `kind` | `0x01` IRI, `0x02` blank node, `0x03` dictionary literal, `0xFF` hashed |
 | 1..4 | `ns_id` (IRI) or `dt_id` (literal) | IRI namespace or literal datatype |
-| 5..6 | language ID (literal only, `0` if none) | 16-bit append-only tag table ([[adr:0033]]) |
+| 5..6 | language ID (literal only, `0` if none) | 16-bit append-only tag table ([[adrs#ADR 0033]]) |
 | 7.. | local name or lexical form, UTF-8 | canonical form |
 
 <rule id="dict-key-hash" strength="must">
@@ -135,9 +135,9 @@ Terms of a batch are collected, sorted by encoded key, deduplicated, looked up w
 
 ## Owned literals
 
-A large literal is owned by the one slot that holds it instead of being interned. It is deleted with its slot, so overwriting long text never leaves garbage for the sweep ([[adr:0023]]).
+A large literal is owned by the one slot that holds it instead of being interned. It is deleted with its slot, so overwriting long text never leaves garbage for the sweep ([[adrs#ADR 0023]]).
 
-- follows_from:: [[adr:0023]]
+- follows_from:: [[adrs#ADR 0023]]
 
 <rule id="dict-owned-threshold" strength="must">
 
@@ -161,8 +161,8 @@ Two literals are equal if their IDs are equal, or if either is owned and both ha
 
 Unused interned terms are reclaimed by a background mark-and-sweep, never by reference counts on the write path. Owned literals are never swept; they die with their slot.
 
-- follows_from:: [[adr:0016]]
-- follows_from:: [[adr:0023]]
+- follows_from:: [[adrs#ADR 0016]]
+- follows_from:: [[adrs#ADR 0023]]
 
 <rule id="dict-sweep-liveness" strength="must">
 

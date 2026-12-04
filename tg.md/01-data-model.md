@@ -9,11 +9,11 @@ specs: ["adr:0004", "adr:0005", "adr:0006", "adr:0007", "adr:0008", "adr:0009", 
 
 The logical model of graphlava: terms, statements with stable IDs, inline properties and their promotion, annotations, and how the four metagraph kinds and the meta-model map onto it.
 
-- follows_from:: [[adr:0004]]
-- follows_from:: [[adr:0005]]
-- follows_from:: [[adr:0017]]
-- follows_from:: [[adr:0024]]
-- follows_from:: [[adr:0028]]
+- follows_from:: [[adrs#ADR 0004]]
+- follows_from:: [[adrs#ADR 0005]]
+- follows_from:: [[adrs#ADR 0017]]
+- follows_from:: [[adrs#ADR 0024]]
+- follows_from:: [[adrs#ADR 0028]]
 - depends_on:: [[02-id-encoding#Bit layout]] {strength: hard}
 
 ## Purpose
@@ -52,8 +52,8 @@ A blank-node label is scoped to one request (one SPARQL update, one load, one AP
 
 A **Statement** is a subject–predicate–object fact with a 64-bit statement ID. The ID stays the same when the object changes, so annotations stay attached across overwrites.
 
-- follows_from:: [[adr:0004]]
-- follows_from:: [[adr:0006]]
+- follows_from:: [[adrs#ADR 0004]]
+- follows_from:: [[adrs#ADR 0006]]
 
 <rule id="dm-unique-spo" strength="must">
 
@@ -69,7 +69,7 @@ A predicate declared `multi` in the meta-model allows several statements with th
 
 <rule id="dm-functional" strength="must">
 
-A predicate declared `functional` in the meta-model allows at most one object per subject ([[adr:0028]]). `insert` or `set` of `(s, p, o')` when `(s, p, o)` exists updates that statement's object in place, keeping its ID and annotations, instead of adding or replacing a statement. `functional` and `multi` are exclusive. The planner treats `(s, p)` of a functional predicate as a key.
+A predicate declared `functional` in the meta-model allows at most one object per subject ([[adrs#ADR 0028]]). `insert` or `set` of `(s, p, o')` when `(s, p, o)` exists updates that statement's object in place, keeping its ID and annotations, instead of adding or replacing a statement. `functional` and `multi` are exclusive. The planner treats `(s, p)` of a functional predicate as a key.
 
 </rule>
 
@@ -125,7 +125,7 @@ Each count adds on-demand orderings and value indexes that exist for the predica
 
 An **Inline property** is a statement whose object is a literal. It lives in its subject's property record, not in the orderings, so an overwrite touches one tree. To queries it is an ordinary statement.
 
-- follows_from:: [[adr:0005]]
+- follows_from:: [[adrs#ADR 0005]]
 
 <rule id="dm-route-by-kind" strength="must">
 
@@ -157,7 +157,7 @@ Several values per `(subject, predicate)` are allowed on inline properties (for 
 
 **Promotion** moves an inline property into the orderings with its own statement ID, when something annotates it. It is one-way: a promoted property is never demoted.
 
-- follows_from:: [[adr:0005]]
+- follows_from:: [[adrs#ADR 0005]]
 
 <rule id="dm-promote-on-annotate" strength="must">
 
@@ -173,11 +173,11 @@ A promoted property's slot in the property record holds its statement ID (kind t
 
 <rule id="dm-no-demotion" strength="must">
 
-Removing all annotations of a promoted property leaves it promoted. Later value updates keep its ID ([[adr:0005]]).
+Removing all annotations of a promoted property leaves it promoted. Later value updates keep its ID ([[adrs#ADR 0005]]).
 
 </rule>
 
-The same promotion pattern applies to hyperedge roles ([[08-hyperedges#Role triples]]), graph memberships ([[09-graphs#Extra membership]], [[adr:0017]]) and derived facts ([[13-datalog#Materialized maintenance]], [[adr:0009]]): each is virtual until annotated.
+The same promotion pattern applies to hyperedge roles ([[08-hyperedges#Role triples]]), graph memberships ([[09-graphs#Extra membership]], [[adrs#ADR 0017]]) and derived facts ([[13-datalog#Materialized maintenance]], [[adrs#ADR 0009]]): each is virtual until annotated.
 
 ## Annotations
 
@@ -197,7 +197,7 @@ The subject of an annotation can be a stored statement, a promoted inline proper
 
 ### Reifiers in RDF 1.2
 
-In SPARQL the statement ID is the reifier ([[11-sparql#Reifiers]]). RDF 1.2 allows two things this model maps onto statement IDs ([[adr:0032]]):
+In SPARQL the statement ID is the reifier ([[11-sparql#Reifiers]]). RDF 1.2 allows two things this model maps onto statement IDs ([[adrs#ADR 0032]]):
 
 - several distinct reifiers for the same triple: the first is the statement ID and further reifier IRIs are aliases of it;
 - a reifier for a triple that is not asserted: a statement with an `unasserted` flag in `stmt`, skipped by ordinary pattern matching and seen by reifier lookups.
@@ -216,13 +216,13 @@ graphlava supports four kinds of metagraph structure. Each maps onto statements 
 
 <rule id="dm-scope-transitive" strength="must">
 
-The **Scope** of a graph is the graph and all graphs nested under it; graph clauses match the scope by default and direct membership only when asked ([[adr:0007]], [[09-graphs#Scope expansion]]).
+The **Scope** of a graph is the graph and all graphs nested under it; graph clauses match the scope by default and direct membership only when asked ([[adrs#ADR 0007]], [[09-graphs#Scope expansion]]).
 
 </rule>
 
 <rule id="dm-nesting-dag" strength="must">
 
-Graph nesting forms a DAG: a graph may have several parents and an `:in` edge that would close a cycle is rejected ([[adr:0008]], [[09-graphs#Nesting DAG]]).
+Graph nesting forms a DAG: a graph may have several parents and an `:in` edge that would close a cycle is rejected ([[adrs#ADR 0008]], [[09-graphs#Nesting DAG]]).
 
 </rule>
 
@@ -232,7 +232,7 @@ The meta-model is the schema of a database stored as statements in the system gr
 
 <rule id="dm-system-graph" strength="must">
 
-The system graph has the fixed graph ID of [[02-id-encoding#Allocation]] and holds all meta-model statements. Its IRIs use the namespace `https://graphlava.org/ns#` ([[adr:0031]]).
+The system graph has the fixed graph ID of [[02-id-encoding#Allocation]] and holds all meta-model statements. Its IRIs use the namespace `https://graphlava.org/ns#` ([[adrs#ADR 0031]]).
 
 </rule>
 

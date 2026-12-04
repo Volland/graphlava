@@ -1,0 +1,120 @@
+# A minimal iOS host app with a share extension for the GraphLava package
+# (task 3.1 of openspec/changes/v1-mobile-bindings): the app owns the database
+# in the app-group container and applies extension journals on open; the share
+# extension writes only through `ExtensionClient`.
+#
+#   xcodegen generate
+#   xcodebuild test -project GraphLavaHost.xcodeproj -scheme GraphLavaHost \
+#     -destination 'platform=iOS Simulator,name=<device>' CODE_SIGNING_ALLOWED=NO
+#
+# The .xcodeproj and the generated Info.plist / entitlements files are not
+# committed; this file is the source. Build GraphLavaFFI.xcframework first
+# (../build-xcframework.sh).
+name: GraphLavaHost
+
+options:
+  bundleIdPrefix: org.graphlava
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    # The app group the app and its share extension share. Change it (and the
+    # bundle IDs) to one registered for your team before running on a device.
+    GRAPHLAVA_APP_GROUP: group.org.graphlava.hostapp
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+
+packages:
+  GraphLava:
+    path: ..
+
+targets:
+  GraphLavaHost:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - Shared
+    dependencies:
+      - package: GraphLava
+        product: GraphLava
+      - target: GraphLavaShare
+        embed: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.graphlava.hostapp
+    info:
+      path: Generated/App-Info.plist
+      properties:
+        CFBundleDisplayName: GraphLava Host
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        GraphLavaAppGroup: $(GRAPHLAVA_APP_GROUP)
+    entitlements:
+      path: Generated/App.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - $(GRAPHLAVA_APP_GROUP)
+
+  GraphLavaShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - ShareExtension
+      - Shared
+    dependencies:
+      - package: GraphLava
+        product: GraphLava
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.graphlava.hostapp.share
+        APPLICATION_EXTENSION_API_ONLY: YES
+    info:
+      path: Generated/Share-Info.plist
+      properties:
+        CFBundleDisplayName: Save to GraphLava
+        GraphLavaAppGroup: $(GRAPHLAVA_APP_GROUP)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+              NSExtensionActivationSupportsText: true
+    entitlements:
+      path: Generated/Share.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - $(GRAPHLAVA_APP_GROUP)
+
+  # Hosted unit tests: the share extension's writer (compiled in here, as in
+  # the extension) appends to the journal while no database is open, then the
+  # app's store opens and applies it.
+  GraphLavaHostTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - Tests
+      - ShareExtension/ShareWriter.swift
+    dependencies:
+      - target: GraphLavaHost
+      - package: GraphLava
+        product: GraphLava
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.graphlava.hostapp.tests
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  GraphLavaHost:
+    build:
+      targets:
+        GraphLavaHost: all
+        GraphLavaShare: all
+    test:
+      targets:
+        - GraphLavaHostTests

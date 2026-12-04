@@ -9,9 +9,9 @@ specs: ["adr:0011", "adr:0021", "adr:0023", "adr:0010", "adr:0006", "adr:0018"]
 
 The 64-bit ID that names every term in graphlava: kind tag, chunked and sequential allocation, inline literals with value-preserving order, canonical forms, and how IDs are allocated.
 
-- follows_from:: [[adr:0011]]
-- follows_from:: [[adr:0021]]
-- follows_from:: [[adr:0010]]
+- follows_from:: [[adrs#ADR 0011]]
+- follows_from:: [[adrs#ADR 0021]]
+- follows_from:: [[adrs#ADR 0010]]
 - depends_on:: [[01-data-model#Terms]] {strength: hard}
 
 ## Purpose
@@ -59,13 +59,13 @@ For statements, graphs and hyperedges, bits 59..20 are the chunk number and bits
 
 <rule id="id-never-reused" strength="must">
 
-An allocated ID is never reused, even after its item is deleted ([[adr:0006]]). The allocator state is monotonic and is committed in the same transaction as the writes that use it.
+An allocated ID is never reused, even after its item is deleted ([[adrs#ADR 0006]]). The allocator state is monotonic and is committed in the same transaction as the writes that use it.
 
 </rule>
 
 ## Inline literals
 
-Inline literals use a prefix code ([[adr:0021]]): `10` in bits 63..62 is a double with a 62-bit payload; `11` is any other subtype (4 bits, 61..58) with a 58-bit payload. Every encoding preserves value order.
+Inline literals use a prefix code ([[adrs#ADR 0021]]): `10` in bits 63..62 is a double with a 62-bit payload; `11` is any other subtype (4 bits, 61..58) with a 58-bit payload. Every encoding preserves value order.
 
 An inline literal ID therefore sorts by value within its run, and a range filter on an indexed position is a key range.
 
@@ -95,7 +95,7 @@ Every integer in [-2^57, 2^57 - 1], every decimal and double in its inline range
 
 <rule id="id-double-inline" strength="must">
 
-An `xsd:double` is stored inline, exactly, when it is ±0, ±infinity, or a normal value whose unbiased exponent is in [-255, 254] (magnitudes from about 1.7 × 10^-77 to 5.8 × 10^76). Its magnitude field is the exponent plus 256 in 9 bits (0 for zero, 511 for infinity) followed by all 52 mantissa bits. NaN, subnormals and doubles outside the range are dictionary literals; range filters on them are served by the value index ([[adr:0022]]), never by an ordering scan.
+An `xsd:double` is stored inline, exactly, when it is ±0, ±infinity, or a normal value whose unbiased exponent is in [-255, 254] (magnitudes from about 1.7 × 10^-77 to 5.8 × 10^76). Its magnitude field is the exponent plus 256 in 9 bits (0 for zero, 511 for infinity) followed by all 52 mantissa bits. NaN, subnormals and doubles outside the range are dictionary literals; range filters on them are served by the value index ([[adrs#ADR 0022]]), never by an ordering scan.
 
 </rule>
 
@@ -103,7 +103,7 @@ An `xsd:double` is stored inline, exactly, when it is ±0, ±infinity, or a norm
 
 A double has 64 bits but the inline payload has 62, so the 11-bit exponent is narrowed to 9 bits while the mantissa stays whole.
 
-The earlier layout of [[adr:0011]] kept only doubles with eight zero low mantissa bits, which turned most computed doubles (0.1, embedding scores) into dictionary literals. [[adr:0021]] replaces it: only extreme magnitudes, subnormals and NaN leave the inline range.
+The earlier layout of [[adrs#ADR 0011]] kept only doubles with eight zero low mantissa bits, which turned most computed doubles (0.1, embedding scores) into dictionary literals. [[adrs#ADR 0021]] replaces it: only extreme magnitudes, subnormals and NaN leave the inline range.
 
 <example>
 
@@ -133,7 +133,7 @@ Every literal is canonicalised before interning, and the canonical form is the o
 
 <rule id="id-canonical-contract" strength="must">
 
-The canonicalisation table is part of the file format. Changing it needs a format version bump and a migration ([[adr:0018]]).
+The canonicalisation table is part of the file format. Changing it needs a format version bump and a migration ([[adrs#ADR 0018]]).
 
 </rule>
 

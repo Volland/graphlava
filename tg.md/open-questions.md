@@ -223,7 +223,7 @@ No authentication: unsafe outside localhost.
 Whether a partitioned graph may live in its own redb file instead of its own tables in the shared file. Gate: v1.
 
 - blocks:: [[09-graphs#Partitioned graphs]]
-- blocks:: [[adr:0002]]
+- blocks:: [[adrs#ADR 0002]]
 
 <option id="partitioned-graph-per-file-tables" outcome="recommended">
 

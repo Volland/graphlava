@@ -7,8 +7,8 @@ specs: ["adr:0019", "adr:0020"]
 
 How graphlava argues that it is correct and fast: a Lean 4 model with machine-checked theorems, a refinement bridge from that model to the Rust code, and tests, crash injection, conformance suites and benchmarks around it.
 
-- follows_from:: [[adr:0019]]
-- follows_from:: [[adr:0020]]
+- follows_from:: [[adrs#ADR 0019]]
+- follows_from:: [[adrs#ADR 0020]]
 - defines:: [[20-proofs]]
 - defines:: [[21-e2e-tests]]
 
@@ -107,6 +107,6 @@ The checks every pull request must pass, and the slower ones that run nightly on
 | refinement replay (64 seeds) | every PR | any mismatch |
 | E2E scenarios | every PR, 3 OSes | any failure |
 | crash sweep | nightly | a recovered state outside the model's crash outcomes |
-| instruction-count micro benches | every PR | > 3% more instructions than `main` ([[adr:0020]]) |
+| instruction-count micro benches | every PR | > 3% more instructions than `main` ([[adrs#ADR 0020]]) |
 | macro benches | nightly, fixed runner | a regression beyond its threshold at 95% confidence |
 | `tg check`, `tg ontology check`, `tg trace --gaps` | every PR | a new error or gap |

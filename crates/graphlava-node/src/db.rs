@@ -663,4 +663,30 @@ impl NativeDb {
         }
         Ok(Float64Array::new(out))
     }
+
+    // @tg: implements:: [[openspec:node-binding#Node call overhead]]
+    /// Benchmark hook: `n` timed 1-statement submits at `durability` through
+    /// the Rust API, one caller, no JS in between, in nanoseconds
+    /// ([[17-benchmarks#Durability commit latency]] through Node vs Rust).
+    #[napi]
+    pub fn bench_rust_submit(&self, durability: String, n: u32) -> napi::Result<Float64Array> {
+        use graphlava::{CoreOp, Term, TermRef};
+        let o = self.owned()?;
+        let d = conv::durability(&durability)?;
+        let mut out = Vec::with_capacity(n as usize);
+        for i in 0..n {
+            let req = WriteRequest {
+                ops: vec![CoreOp::Insert {
+                    s: TermRef::Term(Term::iri(format!("http://ex.org/r{i}"))),
+                    p: TermRef::Term(Term::iri("http://ex.org/p")),
+                    o: TermRef::Term(Term::integer(i64::from(i))),
+                    graph: None,
+                }],
+            };
+            let t = std::time::Instant::now();
+            o.db.submit(req, d).map_err(Fail::from)?;
+            out.push(t.elapsed().as_nanos() as f64);
+        }
+        Ok(Float64Array::new(out))
+    }
 }

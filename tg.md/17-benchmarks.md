@@ -19,7 +19,7 @@ The agent-memory mix used below is: 60% point lookups (node properties, statemen
 
 ## Engine bake-off
 
-Gates v0. redb is the chosen engine ([[adr:0002]]); libmdbx and Sanakirja run the same harness as reference points behind a minimal `Storage` trait, with the real key layout.
+Gates v0. redb is the chosen engine ([[adrs#ADR 0002]]); libmdbx and Sanakirja run the same harness as reference points behind a minimal `Storage` trait, with the real key layout.
 
 - cites:: [[05-storage-trait#Trait API]] {intent: usesMethodIn}
 - cites:: [[04-physical-layout#Encoding v1]] {intent: usesMethodIn}
@@ -40,7 +40,7 @@ To be measured. Reference only, not a target: redb's README reports 1.18M random
 
 ## Inline literal range scan
 
-Checks that order-preserving inline literals make numeric and date filters key-range scans ([[adr:0011]]).
+Checks that order-preserving inline literals make numeric and date filters key-range scans ([[adrs#ADR 0011]]).
 
 - cites:: [[02-id-encoding#Inline literals]] {intent: usesMethodIn}
 
@@ -60,7 +60,7 @@ Rows scanned per row returned at most 1.1 for inline integers and dates with a v
 
 ## Ordering count comparison
 
-Compares three always-on orderings plus on-demand ones against all six always on ([[adr:0015]]).
+Compares three always-on orderings plus on-demand ones against all six always on ([[adrs#ADR 0015]]).
 
 - cites:: [[14-planner-execution#On-demand orderings]] {intent: usesMethodIn}
 
@@ -74,7 +74,7 @@ Write latency p50/p99 for small transactions; file size; cyclic query latency p5
 
 <target>
 
-To be measured. The decision in [[adr:0015]] holds if the three-ordering layout writes at least 30% faster and is at least 30% smaller, while cyclic queries after on-demand builds are within 1.5x of all six; these lines are proposals.
+To be measured. The decision in [[adrs#ADR 0015]] holds if the three-ordering layout writes at least 30% faster and is at least 30% smaller, while cyclic queries after on-demand builds are within 1.5x of all six; these lines are proposals.
 
 </target>
 
@@ -83,6 +83,8 @@ To be measured. The decision in [[adr:0015]] holds if the three-ordering layout 
 Same dataset and workload on graphlava and tiramemsu, at 1, 10 and 100 versions per fact.
 
 Expectation from the handover: close at 1 version, graphlava ahead as history grows. If graphlava is not ahead at 10 and 100 versions, the bottleneck is the query layer, not storage.
+
+tiramemsu runs `PRAGMA optimize` after every commit of 1000 or more statements by default, which turns a 10M-statement bulk load into repeated full `ANALYZE` passes. The adapter (`bench/src/adapter/tiramemsu.rs`) opens it with automatic optimize off and runs one full `ANALYZE` (`Db::optimize`) at the checkpoint after each bulk load; that time counts in tiramemsu's load time.
 
 <metric>
 
@@ -147,13 +149,13 @@ Latency p50/p99 in µs per operation through each binding (Swift, Kotlin), `orde
 
 <target>
 
-Gate: suspend p99 below 500 ms at 10M statements on each reference device; the run fails at 500 ms or more ([[openspec:mobile-bindings#Mobile latency]]). Every other metric is to be measured.
+Gate: suspend p99 below 500 ms at 10M statements on each reference device; the run fails at 500 ms or more ([[binding-requirements#Mobile latency]]). Every other metric is to be measured.
 
 </target>
 
 ## Binding overhead
 
-The time a host-language binding adds to each call above the same Rust call, for Python first and then Node.js and mobile ([[adr:0042]]).
+The time a host-language binding adds to each call above the same Rust call, for Python first and then Node.js and mobile ([[adrs#ADR 0042]]).
 
 - cites:: [[16-api#Python binding]] {intent: usesMethodIn}
 - cites:: [[16-api#Node.js binding]] {intent: usesMethodIn}
@@ -168,6 +170,10 @@ Workloads, each run through the binding and through Rust on the same file:
 
 Dataset: `py-agent-v1`, seed 42, 1M statements (4 per node: two `knows` edges, `age`, `name`), the same file for both sides. The Python driver is `crates/graphlava-py/bench/overhead.py`; it runs the Rust side, `cargo run --release -p graphlava-py --example overhead_baseline` (`crates/graphlava-py/bench/rust_baseline.rs`), on the same file and reports the difference. The `sync`, `ordered` and `relaxed` 1-statement commits of [[17-benchmarks#Durability commit latency]] run through both sides too, and their delta is recorded. `bench/scripts/nightly.sh` runs it on the fixed runner.
 
+The Node driver is `bindings/node/bench/overhead.mjs`: it times awaited calls against the same call timed inside the addon (`benchRustProps`), and measures the event-loop delay (`monitorEventLoopDelay` p99, pass line 20 ms) while 200 `sync` commits run. `bindings/node/bench/commit-latency.mjs` runs the 1-statement commits from 1, 8 and 64 callers and reports `deltaVsRust` per level against the same submit timed inside the addon (`benchRustSubmit`). The `bench` job of `.github/workflows/node.yml` runs both and gates with `bindings/node/bench/gate.mjs`.
+
+The FFI host run measures the C ABI cost that Swift and Kotlin pay, on the host. `cargo run --release -p graphlava-ffi --example ffi_overhead` (`crates/graphlava-ffi/bench/ffi_overhead.rs`) builds the dataset, times the same workloads through Rust and through the `extern "C"` functions in one process, and reports the difference. The row path decodes every cell with `graphlava_term_decode`; the batch path copies the IDs of each 1024-row batch and decodes nothing, against the same ID loop in Rust.
+
 <metric>
 
 Overhead in µs per call above the Rust call: p50, p99 and p99.9, recorded as HDR histograms; for the batch workload, overhead per row for the row path and the batch path side by side.
@@ -176,13 +182,13 @@ Overhead in µs per call above the Rust call: p50, p99 and p99.9, recorded as HD
 
 <target>
 
-To be measured: the first run on the fixed Linux x86_64 nightly runner sets the baseline (`bench/results/binding-overhead-python.baseline.json`); after that the nightly job fails if p50 exceeds the baseline by more than 20% at 95% confidence.
+To be measured: the first run on the fixed Linux x86_64 nightly runner sets the baseline (`bench/results/binding-overhead-python.baseline.json`, `bench/results/binding-overhead-node.baseline.json` and `bench/results/binding-overhead-ffi.baseline.json`); after that the nightly job fails if p50 exceeds the baseline by more than 20% at 95% confidence.
 
 </target>
 
 ## Durability commit latency
 
-Commit latency for `sync`, `ordered` and `relaxed` on macOS, Linux, Windows and iOS ([[adr:0012]], [[adr:0025]]).
+Commit latency for `sync`, `ordered` and `relaxed` on macOS, Linux, Windows and iOS ([[adrs#ADR 0012]], [[adrs#ADR 0025]]).
 
 - cites:: [[06-transactions-durability#Group commit]] {intent: usesMethodIn}
 
@@ -202,7 +208,7 @@ Acknowledgment latency p50/p99 per level; commits per second; fsync calls per se
 
 ## Dictionary sweep cost
 
-Cost of the background dictionary sweep ([[adr:0016]]).
+Cost of the background dictionary sweep ([[adrs#ADR 0016]]).
 
 - cites:: [[03-dictionary#Sweep]] {intent: usesMethodIn}
 
@@ -240,7 +246,7 @@ To be measured; the target is an open question ([[open-questions#Vector recall t
 
 ## Harness and method
 
-How every benchmark here is run, so that two numbers from different days or machines can be compared. The rules apply to all sections above and below ([[adr:0020]]).
+How every benchmark here is run, so that two numbers from different days or machines can be compared. The rules apply to all sections above and below ([[adrs#ADR 0020]]).
 
 - cites:: [[19-verification#CI gates]] {intent: usesMethodIn}
 

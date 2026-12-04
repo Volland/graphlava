@@ -8,8 +8,8 @@ specs: ["adr:0002", "adr:0012", "adr:0018"]
 
 The Rust trait that hides the KV engine from the rest of graphlava, its transaction and iterator contract, and the redb adapter that implements it in v0. Bake-off adapters for libmdbx and Sanakirja exist only in spikes.
 
-- follows_from:: [[adr:0002]]
-- follows_from:: [[adr:0012]]
+- follows_from:: [[adrs#ADR 0002]]
+- follows_from:: [[adrs#ADR 0012]]
 - depends_on:: [[04-physical-layout#Key byte order]] {strength: hard}
 
 ## Purpose
@@ -137,14 +137,14 @@ The trait reports a small closed set of errors so callers can react without know
 | `Io` | OS I/O failure | abort transaction; surface to user |
 | `Corrupted` | checksum or structure failure | refuse to open; offer recovery tool |
 | `Full` | disk or address space exhausted | abort; on iOS see [[07-platforms#iOS]] |
-| `FormatMismatch` | unknown format version or feature flag | refuse to open ([[adr:0018]]) |
-| `Locked` | file held by another owner process | refuse to open ([[adr:0002]]) |
+| `FormatMismatch` | unknown format version or feature flag | refuse to open ([[adrs#ADR 0018]]) |
+| `Locked` | file held by another owner process | refuse to open ([[adrs#ADR 0002]]) |
 
 ## redb adapter
 
 The v0 adapter maps the trait onto redb. It is the only crate that depends on redb.
 
-- follows_from:: [[adr:0002]]
+- follows_from:: [[adrs#ADR 0002]]
 
 | Trait concept | redb mapping |
 | --- | --- |
@@ -166,7 +166,7 @@ The mapping of `Flush` and `NoFlush` to redb durability modes, and the OS sync c
 
 <rule id="st-redb-pinned" strength="must">
 
-The redb version is pinned exactly. Upgrading it is a reviewed change that reruns the golden-file tests of [[04-physical-layout#Test plan]], because a redb file-format change is a graphlava format change ([[adr:0018]]).
+The redb version is pinned exactly. Upgrading it is a reviewed change that reruns the golden-file tests of [[04-physical-layout#Test plan]], because a redb file-format change is a graphlava format change ([[adrs#ADR 0018]]).
 
 </rule>
 
@@ -176,12 +176,12 @@ Some handover assumptions do not hold on redb. Each is handled above the trait o
 
 | Handover assumption | On redb | Handling |
 | --- | --- | --- |
-| 16 KB pages (§4.3) | page size not confirmed configurable | measured in the bake-off ([[adr:0035]]) |
+| 16 KB pages (§4.3) | page size not confirmed configurable | measured in the bake-off ([[adrs#ADR 0035]]) |
 | `ordered` durability as a barrier fsync | no barrier mode | group commit, [[06-transactions-durability#Group commit]] |
-| multi-process access | single process only | owner process, [[adr:0002]] |
+| multi-process access | single process only | owner process, [[adrs#ADR 0002]] |
 | native value compression | none | v2 blocks in the value layer, [[04-physical-layout#Encoding v2]] |
-| O(1) database clone | none | not offered; Sanakirja remains a deferred option in [[adr:0002]] |
-| savepoint inside a transaction that has already written | not available, as far as known (verified in the spike) | per-request overlays inside one batch transaction ([[06-transactions-durability#Group commit]], [[adr:0025]]) |
+| O(1) database clone | none | not offered; Sanakirja remains a deferred option in [[adrs#ADR 0002]] |
+| savepoint inside a transaction that has already written | not available, as far as known (verified in the spike) | per-request overlays inside one batch transaction ([[06-transactions-durability#Group commit]], [[adrs#ADR 0025]]) |
 | fast reopen after an unclean shutdown | repair walks the file; time grows with size (to be measured) | [[resolved-questions#Crash repair time on large files]] |
 
 ### Spike adapters
