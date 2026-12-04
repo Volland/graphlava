@@ -44,6 +44,14 @@ Optional: in Settings → Environments → `pypi` / `npm`, add yourself under
 npm trusted publishing can only be set on a package that already exists, so
 the first release uses a token, and later releases use OIDC.
 
+npm is restricting tokens that bypass 2FA. For 0.1.0-alpha.3 the CI token was
+refused (`E404` on the first `PUT`), so that release was published from a
+maintainer's machine instead: download the `bindings-*` artifacts of the
+publish run, pack the 7 packages with the tag's version, and
+`npm publish <tgz> --access public --tag alpha` each one (per-target packages
+first), answering the 2FA prompt. After that, step 4 removes the need for any
+token.
+
 1. Sign in at <https://www.npmjs.com>, turn on 2FA (Account → Two-Factor
    Authentication).
 2. Create the scope: avatar → **Add Organization** → name `graphlava` → the
