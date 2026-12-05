@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The first 10-million-statement run: what it shows and what it does not</title>
+<meta name="description" content="The first agent-memory run at 10 million statements on an Apple M2 Max: graphlava, SQLite, Oxigraph and tiramemsu. Why the latencies are queueing delay, and what has to be fixed before the numbers mean anything.">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<meta property="og:title" content="The first 10-million-statement run: what it shows and what it does not">
+<meta property="og:description" content="An honest read of the first 10M-statement run.">
+<meta property="og:image" content="https://graphlava.org/assets/logo-wordmark.svg">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="">graph<span>lava</span></a>
+  <nav class="menu">
+    <a href="../index.html#model">Model</a>
+    <a href="../articles/" aria-current="page">Articles</a>
+    <a href="../book/">Mini book</a>
+    <a href="../author.html">Author</a>
+    <a href="https://github.com/Volland/graphlava">GitHub</a>
+  </nav>
+</div></header>
+
+<main class="prose">
+  <p class="kicker">Article</p>
+  <h1>The first 10-million-statement run: what it shows and what it does not</h1>
+  <p class="byline">graphlava articles · 5 December 2026</p>
+  <p class="standfirst">On 4 December 2026 the benchmark harness ran the agent-memory mix at 10 million statements against graphlava, SQLite, Oxigraph and tiramemsu. The run is real and the raw data is in the repository. Most of the latency numbers, though, measure a queue, not an engine. This article says which numbers hold and which do not.</p>
+
+  <h2>Setup</h2>
+  <ul>
+    <li><strong>Machine:</strong> Apple M2 Max (8 performance and 4 efficiency cores), 64 GB RAM, macOS, local SSD.</li>
+    <li><strong>Build:</strong> release profile, thin LTO, one codegen unit, rustc 1.95.0. graphlava 0.1.0-alpha.3 (redb 4.6.0), SQLite 3.53.2, Oxigraph 0.4.11, tiramemsu.</li>
+    <li><strong>Workload:</strong> the <code>agent-mix-v1</code> mix (point lookups, 2–3 hop traversals, star patterns, small write transactions, annotation writes), generator <code>glv-agent-v1</code>, seed 42. 10,000,000 node statements, one version per fact. graphlava expands this to 15,000,000 stored statements.</li>
+    <li><strong>Method:</strong> open-loop at a target of 2,000 operations per second, 100,000 operations per run after 10,000 of warm-up, 5 runs, cold cache, <code>sync</code> durability, a 64 MiB cache.</li>
+  </ul>
+
+  <h2>Results</h2>
+  <div class="tablewrap"><table>
+    <tr><th></th><th>graphlava</th><th>SQLite</th><th>Oxigraph</th><th>tiramemsu</th></tr>
+    <tr><td>Achieved ops/s (median, range)</td><td>710 (539–808)</td><td>186 (58–310)</td><td>2,000</td><td>333 (311–392)</td></tr>
+    <tr><td>p99 latency (median)</td><td>87.5 s</td><td>483 s</td><td>45.8 ms</td><td>248 s</td></tr>
+    <tr><td>Bulk load, 10M statements</td><td>938 s</td><td>1,277 s</td><td>562 s</td><td>6,462 s</td></tr>
+    <tr><td>Load rate (statements/s)</td><td>15,985</td><td>11,746</td><td>26,675</td><td>2,321</td></tr>
+    <tr><td>File size after the runs</td><td>6.47 GB</td><td>1.98 GB</td><td>5.29 GB</td><td>7.18 GB</td></tr>
+    <tr><td>Bytes per statement on disk</td><td>431</td><td>130</td><td>758</td><td>475</td></tr>
+    <tr><td>Written per 100k-operation run</td><td>about 15 GB</td><td>about 8 GB</td><td>0 recorded</td><td>about 21 GB</td></tr>
+    <tr><td>Durability as requested</td><td>yes</td><td>yes</td><td><strong>no</strong></td><td>yes</td></tr>
+  </table></div>
+
+  <h2>Why the latency numbers are not engine latency</h2>
+  <p>An open-loop run schedules each operation at a fixed time and measures from that scheduled time, so a stall cannot hide. That is the point of the method. It also means that an engine that cannot keep up builds a queue, and every later operation inherits the wait.</p>
+  <p>That is what happened here. The arrival rate was 2,000 operations per second. graphlava served about 700, SQLite about 190 and tiramemsu about 330. The recorded schedule lag, the gap between when an operation should have started and when it did, reached 74 to 135 seconds for graphlava, 270 to 1,679 seconds for SQLite and 205 to 272 seconds for tiramemsu. A p99 of 87 seconds is the length of the queue, not the time one read takes. The p50 of the point lookups, the cheapest operation, is within a few percent of the p50 of the writes in every run, which is the signature of a queue and not of an engine.</p>
+  <p>So the table does not say that graphlava is 5 times slower than a query takes in Oxigraph. It says that at 2,000 operations per second, with a synced commit on every write, none of the three durable engines keeps up on this machine.</p>
+
+  <div class="note"><p>The Oxigraph row is not comparable. Its result records that the durability it ran with did not match the requested <code>sync</code>, and it wrote almost nothing to disk during the runs. It kept up with 2,000 operations per second because it was not paying for the synced commits the others were. That is a configuration error in the adapter run, not an Oxigraph result.</p></div>
+
+  <h2>What does hold</h2>
+  <ul>
+    <li><strong>Sustained throughput under sync durability.</strong> With a queue that never drains, achieved operations per second is a service rate. On this run graphlava served about 3.8 times SQLite's rate and about 2.1 times tiramemsu's. The spread between runs is large (graphlava 539 to 808, SQLite 58 to 310), so treat these as rough ratios.</li>
+    <li><strong>Bulk load.</strong> graphlava loaded 10 million node statements in 938 seconds, faster than SQLite and about 6.9 times faster than tiramemsu. tiramemsu's time includes one full <code>ANALYZE</code> after the load, as the adapter is specified to do.</li>
+    <li><strong>The second pass.</strong> A second configuration, whose parameters were not recorded in the result file, ran before the process stopped. graphlava reached about 800 operations per second with a p99 of about 68 ms, SQLite about 620 with 130 ms, Oxigraph about 14,500 with 2.3 ms, and tiramemsu about 240 with 507 ms. It is a log only, with no JSON, so it is evidence of order of magnitude and nothing more.</li>
+  </ul>
+
+  <h2>What looks wrong in graphlava</h2>
+  <p>Two numbers are worth a look regardless of the queueing.</p>
+  <ul>
+    <li><strong>Write volume.</strong> A run of 100,000 operations, about 10% of them write transactions, wrote about 15 GB to disk. That is on the order of 150 KB per operation, or more than a megabyte for each write transaction if the writes carry it all. The file itself is 6.47 GB. This points at copy-on-write page rewriting in redb with a synced commit per small transaction. The durability levels in the spec exist to trade this off, and this run used the strictest one.</li>
+    <li><strong>Space.</strong> At 431 bytes per stored statement the file is 3.3 times SQLite's 130, and graphlava stores 15 million statements for these 10 million node statements. The three-ordering layout in the physical-layout spec predicts a large file, and the benchmark section on space under churn is where this gets measured properly.</li>
+  </ul>
+
+  <h2>What is missing</h2>
+  <ul>
+    <li><strong>Runs that did not finish.</strong> The log of 4 December ends in the middle of the second pass, and nothing is running now. The earlier log of 2 December stops after four graphlava runs at 494 to 536 operations per second.</li>
+    <li><strong>WatDiv.</strong> The generator crashed with a segmentation fault inside the Docker image, so there is no WatDiv result. LUBM (100 universities) and BSBM (9.9 million triples) were generated, but the log holds no result for them.</li>
+    <li><strong>Smaller sizes.</strong> The nightly plan asks for 100k, 1M and 10M statements. Only 10M ran.</li>
+    <li><strong>Binding overhead.</strong> The Python, Node and C FFI baseline files are placeholders. They say the first run on the fixed Linux x86_64 runner sets the baseline.</li>
+    <li><strong>History.</strong> Every run used one version per fact. The comparison with tiramemsu at 10 and 100 versions, where graphlava is expected to pull ahead, has not been run.</li>
+  </ul>
+
+  <h2>Next</h2>
+  <ol>
+    <li>Rerun at a rate the slowest durable engine can sustain, for example 400 to 500 operations per second, so the latency columns measure service time.</li>
+    <li>Rerun Oxigraph with synced commits, or label it as relaxed in every table it appears in.</li>
+    <li>Finish the second pass and write it to the JSON file with its parameters.</li>
+    <li>Measure write amplification per transaction in graphlava, and compare it across the three durability levels.</li>
+    <li>Run 100k and 1M, then the version sweep against tiramemsu.</li>
+  </ol>
+
+  <h2>The data</h2>
+  <p>The raw result, with the per-run HDR summaries, hardware and build flags, is <code>bench/results/2026-12-04-ad67a955a548-Volodymyrs-MacBook-Pro-2.json</code> in the repository. The run logs are in <code>bench/results/logs/</code>. The method (open-loop arrival, five runs, median with a bootstrap interval) is the harness section of the benchmark spec.</p>
+
+  <h2>References</h2>
+  <ol class="refs">
+    <li>graphlava specifications: benchmarks (harness and method, versus tiramemsu, durability commit latency), physical layout, durability levels. <a href="https://github.com/Volland/graphlava">github.com/Volland/graphlava</a>.</li>
+    <li>Result file <code>bench/results/2026-12-04-ad67a955a548-Volodymyrs-MacBook-Pro-2.json</code>, schema <code>meta-bench/v1</code>.</li>
+  </ol>
+
+  <div class="pager">
+    <a href="graphlava-and-neptune.html">← graphlava and Neptune OneGraph</a>
+    <a class="next" href="./">All articles →</a>
+  </div>
+</main>
+
+<footer class="bottom"><div class="wrap">
+  <span>graphlava · MIT OR Apache-2.0 · <a href="https://github.com/Volland/graphlava">github.com/Volland/graphlava</a></span>
+  <span><a href="../articles/">Articles</a> · <a href="../book/">Mini book</a> · <a href="https://www.tiramemsu.com">tiramemsu</a> · <a href="https://pavlyshyn.me/">pavlyshyn.me</a></span>
+  <span><a href="../impressum.html">Impressum</a> · <a href="../datenschutz.html">Datenschutz</a> · <a href="../agb.html">AGB</a></span>
+</div></footer>
+</body>
+</html>

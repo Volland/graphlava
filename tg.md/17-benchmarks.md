@@ -244,6 +244,26 @@ To be measured; the target is an open question ([[open-questions#Vector recall t
 
 </target>
 
+## First 10M run on Apple M2 Max
+
+The first agent-mix run at 10M statements (2026-12-04, commit ad67a95, 1 version per fact). Latencies are queueing delay, not engine latency: no durable engine kept up with 2000 ops/s. Raw data is in `bench/results/`.
+
+- cites:: [[17-benchmarks#Harness and method]] {intent: usesMethodIn}
+- cites:: [[17-benchmarks#Versus tiramemsu]] {intent: usesDataFrom}
+
+Open-loop at 2000 ops/s, 5 runs, cold cache, `sync`, 64 MiB cache, seed 42; result file `bench/results/2026-12-04-ad67a955a548-Volodymyrs-MacBook-Pro-2.json`, logs in `bench/results/logs/`.
+
+| | graphlava | SQLite | Oxigraph | tiramemsu |
+|---|---|---|---|---|
+| ops/s, median (range) | 710 (539–808) | 186 (58–310) | 2000 | 333 (311–392) |
+| p99 median | 87.5 s | 483 s | 45.8 ms | 248 s |
+| Load, 10M | 938 s | 1277 s | 562 s | 6462 s |
+| File size | 6.47 GB | 1.98 GB | 5.29 GB | 7.18 GB |
+| Bytes/statement | 431 | 130 | 758 | 475 |
+| Written per run | ~15 GB | ~8 GB | 0 recorded | ~21 GB |
+
+What does not hold: every p50/p99 except Oxigraph's (schedule lag 74–1679 s), and the Oxigraph row altogether (its durability did not match `sync`). What holds as a rough ratio: sustained ops/s under `sync` (graphlava about 3.8x SQLite, 2.1x tiramemsu) and bulk load. Open items: rerun at a sustainable rate, Oxigraph with synced commits, the unrecorded second pass (log only), write amplification per transaction (about 150 KB per operation), WatDiv (generator segfault), 100k and 1M sizes, binding baselines (still pending), and the 10 and 100 versions sweep.
+
 ## Harness and method
 
 How every benchmark here is run, so that two numbers from different days or machines can be compared. The rules apply to all sections above and below ([[adrs#ADR 0020]]).

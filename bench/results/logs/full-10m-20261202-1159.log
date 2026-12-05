@@ -1,0 +1,7 @@
+    Finished `release` profile [optimized + debuginfo] target(s) in 1.16s
+nightly: statements=10000000 sizes=100000,1000000,10000000 runs=5
+[graphlava] loading 10000000 node statements (Shape { n: 10000000, seed: 42, nodes: 1250000, episodes: 19531, agents: 1220 })
+[graphlava] run 0: 535 ops/s, all p99 135291469.8 us, errors {}
+[graphlava] run 1: 536 ops/s, all p99 135627014.1 us, errors {}
+[graphlava] run 2: 503 ops/s, all p99 147907936.3 us, errors {}
+[graphlava] run 3: 494 ops/s, all p99 151129161.7 us, errors {}

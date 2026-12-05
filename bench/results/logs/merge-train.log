@@ -1,0 +1,46 @@
+#21 merged at 13:29
+X Pull request Volland/graphlava#26 is not mergeable: the head branch is not up to date with the base branch.
+To have the pull request merged after all the requirements have been met, add the `--auto` flag.
+To use administrator privileges to immediately merge the pull request, add the `--admin` flag.
+#26 FAILED: CI ok, cargo-deny
+#26 NOT-merged at 13:44
+X Pull request Volland/graphlava#23 is not mergeable: the head branch is not up to date with the base branch.
+To have the pull request merged after all the requirements have been met, add the `--auto` flag.
+To use administrator privileges to immediately merge the pull request, add the `--admin` flag.
+#23 FAILED: CI ok, Kotlin (JVM host + AAR + 16 KB gate), cargo-deny
+#23 NOT-merged at 14:10
+X Pull request Volland/graphlava#17 is not mergeable: the merge commit cannot be cleanly created.
+To have the pull request merged after all the requirements have been met, add the `--auto` flag.
+Run the following to resolve the merge conflicts locally:
+  gh pr checkout 17 && git fetch origin main && git merge origin/main
+#17 CONFLICT with main
+#17 NOT-merged at 14:11
+X Pull request Volland/graphlava#24 is not mergeable: the head branch is not up to date with the base branch.
+To have the pull request merged after all the requirements have been met, add the `--auto` flag.
+To use administrator privileges to immediately merge the pull request, add the `--admin` flag.
+--- Fri Dec  4 14:21:29 CET 2026
+#27 merged at 14:44
+#26 retrying failed jobs: CI ok, cargo-deny
+#26 FAILED: CI ok, test (windows-latest)
+#26 NOT-merged at 15:33
+#23 merged at 15:35
+X Pull request Volland/graphlava#17 is not mergeable: the head branch is not up to date with the base branch.
+To have the pull request merged after all the requirements have been met, add the `--auto` flag.
+To use administrator privileges to immediately merge the pull request, add the `--admin` flag.
+#17 merged at 15:52
+X Pull request Volland/graphlava#24 is not mergeable: the head branch is not up to date with the base branch.
+To have the pull request merged after all the requirements have been met, add the `--auto` flag.
+To use administrator privileges to immediately merge the pull request, add the `--admin` flag.
+#24 merged at 16:20
+X Pull request Volland/graphlava#25 is not mergeable: the head branch is not up to date with the base branch.
+To have the pull request merged after all the requirements have been met, add the `--auto` flag.
+To use administrator privileges to immediately merge the pull request, add the `--admin` flag.
+#25 merged at 16:58
+--- Fri Dec  4 17:00:04 CET 2026
+#26 merged at 17:30
+#30 retrying failed jobs: CI ok, build x86_64-apple-darwin, test (macos-latest)
+#30 merged at 18:55
+--- Fri Dec  4 19:30:55 CET 2026
+#28 merged at 19:43
+#28 merged at 19:43
+#31 merged at 21:15

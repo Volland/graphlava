@@ -5,7 +5,7 @@ The static website for graphlava: plain HTML and one stylesheet. No build step, 
 | Path | Content |
 | --- | --- |
 | `index.html` | home page |
-| `articles/` | articles: statement graphs, graphlava and tiramemsu, graphlava and Neptune OneGraph |
+| `articles/` | articles: statement graphs, graphlava and tiramemsu, graphlava and Neptune OneGraph, the first 10M-statement benchmark run |
 | `book/` | mini book: hypergraphs and metagraphs in statement graphs (11 chapters) |
 | `assets/logo.svg` | logo mark (baklava diamond, pastry layers, pistachio hyperedge) |
 | `assets/logo-wordmark.svg` | mark with the word "graphlava" (system font) |
